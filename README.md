@@ -2,13 +2,13 @@
 
 A local Windows workspace for generating, comparing, and refining AI images and videos with ComfyUI. Create with a single model or run the same prompt and seed across several models to see how they interpret it.
 
-[Download the Windows release](https://github.com/artoftomworks-debug/artoftomworks-creator-hub/releases/download/v0.17.1/ArtofTomworks_CreatorHub_0.17.1_Singularity_Windows_x64_StartupFix.zip) · [Watch the 30-second demo](https://github.com/artoftomworks-debug/artoftomworks-creator-hub/releases/download/v0.17.1/creator-hub-demo-en.mp4)
+[Download the Windows release](https://github.com/artoftomworks-debug/artoftomworks-creator-hub/releases/download/v0.17.2/ArtofTomworks_CreatorHub_0.17.2_Windows_x64.zip) · [Watch the 30-second demo](https://github.com/artoftomworks-debug/artoftomworks-creator-hub/releases/download/v0.17.1/creator-hub-demo-en.mp4)
 
 ## Start here
 
 **What you need:** Windows 10 or 11 (64-bit), a working ComfyUI installation, and at least one compatible local model. The Windows package includes Node.js. ComfyUI and model weights are separate.
 
-1. On the Releases page, download the **Windows x64 StartupFix** ZIP from the Singularity 0.17.1 release assets and extract the whole archive into a writable folder.
+1. On the Releases page, download the **Windows x64** ZIP from the Creator Hub 0.17.2 release assets and extract the whole archive into a writable folder.
 2. Open the extracted folder and double-click **START_CREATOR_HUB.cmd**. If the Hub asks which ComfyUI installation to use, choose yours in the engine settings.
 3. In the Hub, choose **Image** and select a ready model. Enter a prompt, choose a size, and start generation. Try one image to verify that your setup works.
 4. To compare models, enter a seed in **Generation Settings**, then open **Group**. Enter one positive prompt and select the models you want to test. Leave **Same seeds for every model** checked, choose one format and one image per model, and start generation. Open **History → Grid** to review the results.
