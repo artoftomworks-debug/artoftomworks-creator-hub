@@ -1,0 +1,18 @@
+.guidedHelp { margin-block: .45rem; min-width: 0; }
+.guidedHelp > button { min-height: 34px; padding: .25rem .65rem; }
+.guidedPanel {
+  margin-block: .45rem;
+  padding: .65rem .85rem;
+  border: 1px solid var(--gold);
+  border-radius: .65rem;
+  background: var(--panel, #132630);
+}
+.guidedHeading { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .6rem; }
+.guidedPanel p { margin-block: .4rem; }
+.guidedPanel p:empty { display: none; }
+.guidedActions { gap: .4rem; }
+.guidedTarget { outline: 2px solid var(--gold, #f2c584); outline-offset: 3px; }
+.workshopTool { min-width: 0; }
+.guidedActions { display: flex; align-items: center; flex-wrap: wrap; }
+.guidedCreation { display: flex; flex-wrap: wrap; column-gap: .5rem; }
+.guidedCreation > .guidedHelp:has(.guidedPanel:not([hidden])) { flex-basis: 100%; }

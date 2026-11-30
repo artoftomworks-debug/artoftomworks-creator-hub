@@ -31,7 +31,7 @@ export function seriesView(queue,run){
 
 export function createSeriesUI({$,request,notify,onResults=()=>{},onReview=null,onGrid=null,onCompareVideos=null,onVideoReview=null,onFinished=null,onQueue=null,getRun=()=>null}){
   const anchor=$('message');if(!anchor)return {};
-  const box=el('span',null,'seriesBar');box.hidden=true;anchor.before(box);
+  const box=el('span',null,'seriesBar');box.id='seriesBar';box.hidden=true;anchor.before(box);
   const st=document.createElement('style');st.textContent=`.seriesBar{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap;flex:none;padding:3px 8px;border:1px solid #3d5b68;border-radius:9px;background:#10232d}
 .seriesBar button{min-height:28px;padding:2px 9px;font-size:12px}.seriesBar .sbText{font-size:12px;white-space:nowrap}.seriesBar .sbText b{color:var(--gold,#f2c584)}
 .seriesPanel{position:fixed;z-index:66;width:min(440px,92vw);max-height:55vh;overflow:auto;padding:10px;background:#10232d;border:1px solid var(--gold,#f2c584);border-radius:11px;box-shadow:0 10px 30px #000c;font-size:12px;display:flex;flex-direction:column;gap:4px}

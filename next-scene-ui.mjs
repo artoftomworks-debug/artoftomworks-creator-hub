@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 // 0.16 DEV — „Következő jelenet” asszisztens (Jelenetsor + Storyboard).
 // 1) folytonossági lap az előző képről (helyi, képet értő MI; átírható) → 2) egymondatos szándék → 3) prompt (MI vagy kézi)
 // → 4) 3–4 jelölt a Kép fül modelljével, az előző képből indulva → 5) ellenőrzés (MI-jelzések + szín/fényesség-egyezés; tükrözés-javaslat)
@@ -29,7 +30,7 @@ export function openNextScene({request,notify,source,intent='',kind='storyboard'
  const count=el('select');for(const n of [2,3,4])count.add(new Option(n+' jelölt',String(n)));count.value='4';
  const strength=el('select');for(const [v,t] of [['0.45','Közel az előző képhez'],['0.6','Kiegyensúlyozott'],['0.75','Szabadabb új beállítás']])strength.add(new Option(t,v));strength.value='0.6';strength.title='Mennyire térhet el az új kép az előző képtől (img2img erősség)';
  const go=el('button','▶ Jelöltek készítése','primary');go.type='button';const status=el('p','','muted'),cands=el('div',null,'nsCands');
- d.append(head,help,top,el('p','2. Mi történjen ezután?','nsStep'),intentT,Object.assign(el('div',null,'nsRow')).appendChild(write).parentNode,el('p','3. Prompt','nsStep'),promptT,(()=>{const r=el('div',null,'nsRow');r.append(count,strength,go);return r;})(),status,el('p','4. Jelöltek','nsStep'),cands);
+ d.append(head,guideButton('Következő jelenet',guides.nextScene),help,top,el('p','2. Mi történjen ezután?','nsStep'),intentT,Object.assign(el('div',null,'nsRow')).appendChild(write).parentNode,el('p','3. Prompt','nsStep'),promptT,(()=>{const r=el('div',null,'nsRow');r.append(count,strength,go);return r;})(),status,el('p','4. Jelöltek','nsStep'),cands);
  document.body.append(d);close.onclick=()=>d.close();d.addEventListener('close',()=>d.remove());d.showModal();
  const sheet=()=>Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value.trim()]));
  const say=(...t)=>status.replaceChildren(...t.map(x=>typeof x==='string'?el('span',x):x));

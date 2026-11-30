@@ -52,7 +52,7 @@ export function createMultiLoraUI({current,models,chosenIds,activeFamily,edited,
    Családonként: a kijelölt modellek, a LoRA-k (pipa · erősség · ✕) és „+ LoRA hozzáadása” kereső – az aktív modelltől függetlenül. */
 export function addLoraRow(c,name,family,activeFamily){const rows=[...(c.controls.loras||[]),...(c.controls.addedLoras||[])];let row=rows.find(r=>sameName(r.name,name));if(row){delete row.stripRemoved;}else{row={name,on:false,strength:.8,clip:null,family};(c.controls.addedLoras||=[]).push(row);}row.family=row.family||family;setWanted(row,true,{rowFamily:family,activeFamily});return row;}
 export function loraSummary(groups,wantedOf=wanted){return groups.map(g=>[g.family,g.loras.filter(wantedOf).length]);}
-export function createLoraBlock({current,activeFamily,edited,render,isBusy=()=>false,translate=t=>t,inventory=()=>[],suggest=null}){
+export function createLoraBlock({current,activeFamily,edited,render,isBusy=()=>false,translate=t=>t,inventory=()=>[],openPicker,suggest=null}){
  const T=t=>translate(t);
  const box=el('section',null,'mlBlock');const title=el('h3','LoRA-k ebben a körben');const body=el('div');box.append(title,body);
  let lastModels=[];
@@ -60,11 +60,6 @@ export function createLoraBlock({current,activeFamily,edited,render,isBusy=()=>f
  function familyOf(r){const hit=catalog().find(l=>sameName(l.name,r.name));return hit?.family||r.family||null;}
  function rows(){const c=current();return [...(c.controls?.loras||[]),...(c.controls?.addedLoras||[])];}
  function changed(){edited();render();update(lastModels);box.dispatchEvent(new Event('lorachange'));}
- function picker(g,host){
-  const wrap=el('div',null,'mlPicker'),inp=el('input'),res=el('div',null,'mlResults');inp.type='search';inp.placeholder=T('LoRA keresése ehhez a családhoz…');wrap.append(inp,res);
-  const fill=()=>{const q=inp.value.trim().toLowerCase(),have=new Set(rows().filter(r=>!r.stripRemoved).map(r=>String(r.name).toLowerCase()));const list=catalog().filter(l=>l.family===g.family&&!have.has(String(l.name).toLowerCase())&&(!q||String(l.name).toLowerCase().includes(q))).sort((a,b)=>Number(!!b.favorite)-Number(!!a.favorite)||String(a.name).localeCompare(String(b.name))).slice(0,14);
-   res.replaceChildren(...(list.length?list.map(l=>{const b=el('button',(l.favorite?'★ ':'')+short(l.name),'mlHit');b.type='button';b.title=l.name;b.onclick=()=>{if(isBusy())return;addLoraRow(current(),l.name,g.family,activeFamily());changed();};return b;}):[el('span',q?T('Nincs ilyen LoRA ebben a családban.'):T('Nincs több LoRA ebben a családban.'),'mlEmpty')]));};
-  inp.oninput=fill;fill();host.replaceWith(wrap);inp.focus();}
  function update(models){lastModels=models||[];const {groups,other}=groupByFamily({models:lastModels,rows:rows(),familyOf});const act=activeFamily();
   body.replaceChildren();if(!groups.length){body.append(el('p','Jelölj ki legalább egy modellt.','mlEmpty'));return;}
   for(const g of groups){const sec=el('div',null,'mlGroup'),h=el('div',null,'mlHead');h.append(el('strong',familyName(g.family)||T('Ismeretlen család')),document.createTextNode(' · '),el('span',T('${0} modell').replace('${0}',g.models.length)));const names=el('span',' ('+g.models.map(m=>short(m.name)).join(', ')+')','mlModels');h.append(names);sec.append(h);
@@ -75,7 +70,12 @@ export function createLoraBlock({current,activeFamily,edited,render,isBusy=()=>f
     st.onchange=()=>{if(isBusy())return;const v=Number(st.value);if(!Number.isFinite(v)||Math.abs(v)>4){st.value=r.strength;return;}r.strength=v;edited();render();box.dispatchEvent(new Event('lorachange'));};
     rm.onclick=ev=>{ev.preventDefault();if(isBusy())return;removeLora(current(),r);changed();};
     chip.append(cb,nm,st,rm);line.append(chip);}
-   const add=el('button','+ LoRA hozzáadása','mlAdd');add.type='button';add.disabled=isBusy()||!g.family;add.onclick=()=>picker(g,add);line.append(add);if(suggest&&g.family){const sg=el('button','✦ Ajánlás','mlAdd');sg.type='button';sg.title=T('A helyi MI a prompt alapján LoRA-t és erősséget javasol ehhez a családhoz – csak javaslat');sg.disabled=isBusy();sg.onclick=()=>void suggest(g.family,()=>changed(),g.models);line.append(sg);}sec.append(line);body.append(sec);}
+   const add=el('button','+ LoRA hozzáadása','mlAdd');add.type='button';add.disabled=isBusy()||!g.family;add.onclick=()=>openPicker(g.family,item=>{
+    if(isBusy()||!lastModels.some(model=>model.family===g.family))return false;
+    const entry=catalog().find(lora=>lora.family===g.family&&(lora.localId===item.id||String(item.path||'').replaceAll('\\','/').toLowerCase().endsWith('/'+String(lora.name).replaceAll('\\','/').toLowerCase())));
+    if(!entry)return false;
+    addLoraRow(current(),entry.name,g.family,activeFamily());changed();return true;
+   });line.append(add);if(suggest&&g.family){const sg=el('button','✦ Ajánlás','mlAdd');sg.type='button';sg.title=T('A helyi MI a prompt alapján LoRA-t és erősséget javasol ehhez a családhoz – csak javaslat');sg.disabled=isBusy();sg.onclick=()=>void suggest(g.family,()=>changed(),g.models);line.append(sg);}sec.append(line);body.append(sec);}
   if(other.filter(wanted).length){const n=el('p',null,'mlEmpty');n.append(el('span','Bekapcsolt, de egyik kijelölt modellhez sem illő LoRA:'),' '+other.filter(wanted).map(r=>short(r.name)).join(', '));body.append(n);}
  }
  function counts(models){const {groups}=groupByFamily({models:models||lastModels,rows:rows(),familyOf});return groups.map(g=>({family:g.family,name:familyName(g.family)||T('Ismeretlen család'),n:g.loras.filter(wanted).length}));}

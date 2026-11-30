@@ -39,7 +39,7 @@ export function createModelBrowser({root,library,engine,fetchImpl=fetch,credenti
  function repoPreview(name,images){const stem=path.posix.basename(name,path.posix.extname(name)).toLowerCase();return images.find(i=>new RegExp('^'+stem.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:[.-]preview)?\\.(png|jpe?g|webp)$','i').test(path.posix.basename(i.name)))||images.find(i=>/^(preview|thumbnail|cover)\.(png|jpe?g|webp)$/i.test(path.posix.basename(i.name)));}
  async function detail(token){const r=records.get(token);if(!r)throw Error('A keresési találat lejárt. Keresd meg újra.');let result=[];
   const add=f=>{if(!EXT.test(f.name))return;const name=safeName(f.name),key=digest(r.provider+':'+r.key+':'+f.sourceFile);const file={...f,name,id:key,provider:r.provider,repo:r.key,title:r.title,sourceURL:r.url,family:f.family??r.family??null,kind:f.kind||inferredKind(f.path||f.name,r.type),multipart:/-\d{5}-of-\d{5}/.test(name)};if(['moss','h3'].includes(file.family)&&file.kind==='checkpoint')file.kind='diffusion';if(file.sha256&&!/^[a-f0-9]{64}$/i.test(file.sha256))file.sha256=null;allowed(file.downloadURL);files.set(key,file);result.push(file);};
-  if(r.provider==='civitai'){const {data}=await json('https://civitai.com/api/v1/models/'+encodeURIComponent(r.key),'civitai');for(const v of data.modelVersions||[])for(const f of v.files||[])add({previewURL:civitaiPreview(v.images,r.includeNsfw),sourceFile:String(f.id),sourceType:data.type,name:f.name,size:Math.round((f.sizeKB||0)*1024)||null,version:v.name,sha256:f.hashes?.SHA256?.toLowerCase()||null,downloadURL:f.downloadUrl,family:metadataFamily({base_model:v.baseModel}),kind:inferredKind(f.name,data.type)});}
+  if(r.provider==='civitai'){const {data}=await json('https://civitai.com/api/v1/models/'+encodeURIComponent(r.key),'civitai');for(const v of data.modelVersions||[])for(const f of v.files||[])add({previewURL:civitaiPreview(v.images,r.includeNsfw),sourceFile:String(f.id),versionId:String(v.id),sourceType:data.type,name:f.name,size:Math.round((f.sizeKB||0)*1024)||null,version:v.name,sha256:f.hashes?.SHA256?.toLowerCase()||null,downloadURL:f.downloadUrl,family:metadataFamily({base_model:v.baseModel}),kind:inferredKind(f.name,data.type)});}
   else if(r.provider==='hf'){const {data}=await json('https://huggingface.co/api/models/'+r.key.split('/').map(encodeURIComponent).join('/')+'?blobs=true','hf');const revision=encodeURIComponent(data.sha||'main'),imageRows=(data.siblings||[]).filter(f=>/\.(png|jpe?g|webp)$/i.test(f.rfilename)).map(f=>({name:f.rfilename,url:'https://huggingface.co/'+r.key+'/resolve/'+revision+'/'+f.rfilename.split('/').map(encodeURIComponent).join('/')}));for(const f of data.siblings||[])add({previewURL:repoPreview(f.rfilename,imageRows)?.url||null,sourceFile:(data.sha||'main')+':'+f.rfilename,path:f.rfilename,name:f.rfilename,size:f.size||f.lfs?.size||null,version:(data.sha||'main').slice(0,12),sha256:f.lfs?.sha256||f.lfs?.oid||null,downloadURL:'https://huggingface.co/'+r.key+'/resolve/'+encodeURIComponent(data.sha||'main')+'/'+f.rfilename.split('/').map(encodeURIComponent).join('/'),family:metadataFamily({base_model:data.cardData?.base_model||data.config?.model_type}),license:typeof data.cardData?.license==='string'?data.cardData.license:null});}
   else{const {data}=await json('https://api.github.com/repos/'+r.key+'/releases?per_page=10','github');for(const v of data)for(const f of v.assets||[])add({previewURL:repoPreview(f.name,(v.assets||[]).filter(i=>/\.(png|jpe?g|webp)$/i.test(i.name)).map(i=>({name:i.name,url:i.browser_download_url})))?.url||null,sourceFile:String(f.id),name:f.name,size:f.size,version:v.tag_name,sha256:f.digest?.startsWith('sha256:')?f.digest.slice(7):null,downloadURL:f.browser_download_url});}
   if(r.filterKind)result=result.filter(f=>!f.kind||f.kind===r.filterKind||r.provider==='civitai'&&r.filterKind==='checkpoint'&&f.kind==='diffusion'&&f.sourceType==='Checkpoint');return {record:{...r,id:token},files:result,message:result.length?'Válaszd ki a megfelelő változatot és fájlt.':'Itt nem találtam közvetlenül letölthető modellfájlt. A forrásoldalon további változatok vagy telepítési útmutató lehetnek. GitHub-forráskódot a Hub nem telepít és nem futtat automatikusan.'};
@@ -47,6 +47,46 @@ export function createModelBrowser({root,library,engine,fetchImpl=fetch,credenti
  async function inventory(){const first=await library.list({page:1}),out=[...first.items];for(let p=2;p<=first.pages;p++)out.push(...(await library.list({page:p})).items);return out;}
  async function destinations(kind){await library.wait();if(!kinds[kind])throw Error('Válaszd ki a modellfájl típusát.');const state=await library.state(),list=[];for(const r of state.roots.filter(r=>r.enabled)){if(r.kind!==kind&&r.kind!=='auto')continue;const options=r.kind==='auto'?[path.join(r.path,kind==='checkpoint'?'StableDiffusion':kind==='diffusion'?'DiffusionModels':kind==='lora'?'Lora':kind==='text_encoder'?'TextEncoders':kind==='vae'?'VAE':kinds[kind]),path.join(r.path,kinds[kind])]:[r.path];for(const folder of options)try{const actual=await realpath(folder);if((await stat(actual)).isDirectory()&&!list.some(v=>v.path.toLowerCase()===actual.toLowerCase()))list.push({id:digest(actual),path:actual,kind,origin:r.origin});}catch{}}
   const config=(await engine?.status(false))?.config;if(config?.directory){const p=path.join(config.directory,'models',kinds[kind]);try{const actual=await realpath(p);if((await stat(actual)).isDirectory()&&!list.some(v=>v.path.toLowerCase()===actual.toLowerCase()))list.push({id:digest(actual),path:actual,kind,origin:'ComfyUI'});}catch{}}return list;
+ }
+ async function fromURL(raw){
+  if(typeof raw!=='string'||raw.length>2048)throw Error('Érvénytelen modellhivatkozás.');
+  const input=new URL(raw.trim());
+  if(input.hostname==='civitai.red'&&input.protocol==='https:'&&!input.port&&!input.username&&!input.password)input.hostname='civitai.com';
+  const u=allowed(input.href),parts=u.pathname.split('/').slice(1).map(decodeURIComponent);
+  if(parts.some(p=>p==='.'||p==='..'||/[\\/\0]/.test(p)))throw Error('Érvénytelen modellhivatkozás.');
+  let provider,key,url,wanted;
+  if(u.hostname==='civitai.com'&&parts[0]==='api'&&parts[1]==='download'&&parts[2]==='models'&&/^\d+$/.test(parts[3])){
+   const {data}=await json('https://civitai.com/api/v1/model-versions/'+parts[3],'civitai');
+   if(!/^\d+$/.test(String(data.modelId)))throw Error('A Civitai nem adott modellt ehhez a verzióhoz.');
+   const key=String(data.modelId),url='https://civitai.com/models/'+key;
+   const result=await detail(record('civitai',key,{title:key,url}).id);
+   const files=result.files.filter(f=>f.versionId===parts[3]);
+   if(!files.length)throw Error('A linkelt Civitai-verzió fájljai nem érhetők el.');
+   return {...result,files,preferredFileId:files.length===1?files[0].id:undefined};
+  }
+  if(u.hostname==='civitai.com'&&parts[0]==='models'&&/^\d+$/.test(parts[1])){
+   provider='civitai';key=parts[1];url='https://civitai.com/models/'+key;
+  }else if(u.hostname==='huggingface.co'&&parts.length>=2&&parts.slice(0,2).every(p=>/^[\w.-]+$/.test(p))){
+   provider='hf';key=parts.slice(0,2).join('/');url='https://huggingface.co/'+key;
+   if(['resolve','blob'].includes(parts[2])&&parts.length>=5)wanted=parts.slice(4).join('/');
+   else if(parts.slice(2).some(Boolean))throw Error('Hugging Face modelloldalt vagy közvetlen modellfájl-linket adj meg.');
+   if(wanted&&parts[3]!=='main'&&!/^[a-f0-9]{40}$/i.test(parts[3]))throw Error('A fájllinkhez a main ágat vagy konkrét commitot használj.');
+   if(wanted&&parts[3]!=='main'){
+    const result=await detail(record(provider,key,{title:key,url}).id);
+    const matched=result.files.find(f=>f.path===wanted&&f.sourceFile.startsWith(parts[3]+':'));
+    if(!matched)throw Error('A linkelt fájlverzió jelenleg nem választható ki. Nyisd meg a forrásoldalt.');
+    return {...result,preferredFileId:matched.id};
+   }
+  }else if(u.hostname==='github.com'&&parts.slice(0,2).length===2&&parts.slice(0,2).every(p=>/^[\w.-]+$/.test(p))&&parts[2]==='releases'){
+   provider='github';key=parts.slice(0,2).join('/');url='https://github.com/'+key+'/releases';
+   if(parts[3]==='download'&&parts.length===6)wanted=parts[5];
+  }else throw Error('Civitai modelloldalt, Hugging Face modell- vagy fájllinket, illetve GitHub kiadási linket adj meg.');
+  const result=await detail(record(provider,key,{title:key,url}).id);
+  const versionId=u.searchParams.get('modelVersionId');
+  const matched=result.files.find(f=>wanted&&(f.path||f.name)===wanted&&(provider!=='github'||f.version===parts[4])||
+   provider==='civitai'&&versionId&&f.versionId===versionId);
+  if(wanted&&!matched)throw Error('A hivatkozott modellfájl nem szerepel a forrás letölthető fájljai között.');
+  return {...result,preferredFileId:matched?.id};
  }
  async function plan(data){await init();const f=files.get(data.fileId);if(!f)throw Error('A fájlválasztás lejárt. Nyisd meg újra a modell részleteit.');if(f.multipart)throw Error('Ez egy többfájlos modell egyetlen része. Teljes modellcsomag szükséges; a részfájlt nem jelölöm futtatható modellnek. Nyisd meg a forrásoldalt a teljes telepítéshez.');const kind=data.kind||f.kind,folders=await destinations(kind),folder=data.destination?folders.find(r=>r.id===data.destination):folders[0];if(!folder)throw Error('Nincs beállított '+kind+' célkönyvtár. A helyi Készlettárban adj hozzá ilyen típusú mappát.');
   const all=await inventory(),sameName=all.filter(i=>i.name.toLowerCase()===f.name.toLowerCase()||f.sha256&&f.size&&i.size===f.size).slice(0,60),matches=[];for(const i of sameName){let family;try{family=(await library.detail(i.id)).family;}catch{}matches.push({id:i.id,path:i.path,name:i.name,size:i.size,family,match:f.family&&family&&f.family!==family?'different-family':'possible',reason:f.family&&family&&f.family!==family?'Hasonló név, eltérő modellcsalád. Nem azonos modell.':i.name.toLowerCase()===f.name.toLowerCase()?'Azonos név; a tartalom azonossága külön ellenőrzést igényel.':'Azonos méret, más fájlnév. A tartalom azonossága ellenőrizhető.'});}
@@ -70,5 +110,5 @@ export function createModelBrowser({root,library,engine,fetchImpl=fetch,credenti
   else if(data.action==='discard'){if(['downloading','verifying'].includes(j.state))throw Error('Előbb szüneteltesd a letöltést.');if(j.state==='complete')throw Error('Kész modellfájlt ez a művelet nem töröl.');const folder=await realpath(j.folder),part=path.join(folder,'.creator-hub-'+j.id+'.part');if(within(folder,part))await unlink(part).catch(e=>{if(e.code!=='ENOENT')throw e;});jobs.delete(j.id);}else throw Error('Ismeretlen letöltési művelet.');await persist();void tick();return status();}
  async function status(){await init();const credentialState=await credentials.status();return {jobs:[...jobs.values()].map(publicJob).reverse(),credentials:Object.fromEntries(['civitai','hf','github'].map(k=>[k,credentialState.providers[k].configured])),credentialState};}
  const setCredential=data=>credentials.set(data);
- return {search,detail,plan,check,enqueue,control,status,destinations,setCredential,close(){closed=true;controller?.abort();credentials.clear();}};
+ return {search,detail,fromURL,plan,check,enqueue,control,status,destinations,setCredential,close(){closed=true;controller?.abort();credentials.clear();}};
 }

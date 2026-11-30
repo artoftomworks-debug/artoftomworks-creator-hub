@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 import {markNew} from './new-feature-ui.mjs';
 /* 0.17.1: ✦ LoRA-ajánlás – ablak a javaslatokkal. Csak kérésre fut; semmit nem tesz fel magától. */
 const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;};
@@ -19,7 +20,7 @@ export async function openLoraSuggest({request,prompt,family,familyLabel,backend
   d.append(options);
  }
  const status=el('p',T('A helyi MI átnézi a LoRA-idat…'),'muted');d.append(status);const list=el('div',null,'lsList');d.append(list);
- d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+ head.after(guideButton('LoRA',guides.lora));d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
  let revision=0;
  async function refresh(){
  const token=++revision;

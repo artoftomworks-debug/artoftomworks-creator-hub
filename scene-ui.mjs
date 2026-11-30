@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 import {getLanguage,translateText} from './i18n-ui.mjs';
 import {sceneText} from './scene-i18n.mjs';
 import {MOTION_CHOICES} from './motion-model.mjs';
@@ -22,7 +23,7 @@ export function createSceneUI({request,getEntry,onApply,onShow,isBusy,notify,ens
  async function dataURI(url){const response=await fetch(url);if(!response.ok){const data=await response.json();throw Error(data.error||t('sourceMissing'));}const blob=await response.blob();if(blob.size>8*1024**2)throw Error(t('sourceMissing'));return new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(blob);});}
  async function open(entry,regenerate=false){
   if(!entry||isBusy()||loading)return;dialog?.close();const d=el('dialog',undefined,'sceneDialog');d.id='sceneDialog';d.dataset.i18nIgnore='';dialog=d;
-  const heading=el('div',undefined,'sceneHeading'),h=el('h2',t(regenerate?'regenerate':'continue')),close=el('button',t('close'));close.type='button';heading.append(h,close);const status=el('p',t('preparing'));status.setAttribute('role','status');d.append(heading,status);document.body.append(d);const opener=document.activeElement;
+  const heading=el('div',undefined,'sceneHeading'),h=el('h2',t(regenerate?'regenerate':'continue')),close=el('button',t('close'));close.type='button';heading.append(h,close);const status=el('p',t('preparing'));status.setAttribute('role','status');d.append(heading,guideButton(h.textContent,guides.scene),status);document.body.append(d);const opener=document.activeElement;
   close.onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});d.addEventListener('close',()=>{d.remove();if(dialog===d)dialog=null;opener?.focus();});d.showModal();
   try{
    const recipe=await request('scenes/prepare',{id:entry.id,regenerate});if(!d.open)return;let image=recipe.image;if(recipe.startImage){await ensureBackend();image=await dataURI(recipe.startImage);}if(recipe.info.needsImage&&!image)throw Error(t('sourceMissing'));if(!d.open)return;

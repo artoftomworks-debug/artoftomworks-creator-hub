@@ -6,13 +6,12 @@ import {markAllSeen,showNewFeatures,newFeaturesAvailable} from './new-feature-ui
 // Az elemeket más modulok különböző időpontokban teszik a fejlécbe, ezért figyeljük a fejlécet, és ami megjelenik, a helyére tesszük.
 const css=`.hubGear{position:relative;display:inline-flex}
 .hubGear>button{white-space:nowrap}.hubGear>button.hasUpdates::after{content:'';display:inline-block;width:8px;height:8px;margin-left:6px;border-radius:50%;background:#f2c584;vertical-align:middle}
-.hubGear>button[data-new-features=available]::before{content:'New';margin-inline-end:6px;color:var(--gold,#f2c584);font-size:.8em}
-html[lang=hu] .hubGear>button[data-new-features=available]::before{content:'Új'}
+.hubGear>button[data-new-features=available]::before{content:'Új';margin-inline-end:6px;color:var(--gold,#f2c584);font-size:.8em}
 .hubGearPanel{position:absolute;right:0;top:calc(100% + 6px);z-index:80;min-width:290px;padding:12px;display:flex;flex-direction:column;gap:9px;background:#10232d;border:1px solid var(--gold,#f2c584);border-radius:11px;box-shadow:0 10px 30px #000c}
 .hubGearPanel[hidden]{display:none!important}.hubGearPanel>button,.hubGearPanel>a{text-align:left;width:100%;margin:0}.hubGearPanel .hgLabel{font-size:12px;color:#a8beca;margin:4px 0 -4px}
 .hubGearPanel .uiScale{align-self:flex-start;margin:0!important}.hubGearPanel .hubLanguage{display:flex;align-items:center;gap:6px}`;
 /* 0.17.1 (kényelmi átvilágítás): a ritkán használt Modellek online, Munkamenet mentése/betöltése és Támogatás is a ⚙ alá kerül */
-const MOVE=[['openModels','Modellek online (Civitai, Hugging Face)'],['saveProject','A teljes munkamenet mentése fájlba'],['loadProject','Korábban mentett munkamenet betöltése'],['studioComfyButton','A ComfyUI saját felülete (új lapon)'],['studioServerButton','Szerver és ComfyUI állapota, napló'],['softwareUpdates','Hub- és node-frissítések'],['uiScale','Betűméret'],['hubLanguage','Nyelv']];
+const MOVE=[['saveProject','A teljes munkamenet mentése fájlba'],['loadProject','Korábban mentett munkamenet betöltése'],['studioComfyButton','A ComfyUI saját felülete (új lapon)'],['studioServerButton','Szerver és ComfyUI állapota, napló'],['softwareUpdates','Hub- és node-frissítések'],['uiScale','Betűméret'],['hubLanguage','Nyelv']];
 export function installHeaderMenu(){
   const nav=document.querySelector('body>header nav');if(!nav||nav.querySelector('.hubGear'))return null;
   const st=document.createElement('style');st.textContent=css;document.head.append(st);

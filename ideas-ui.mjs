@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 // 0.16 DEV — 💡 Ötlettár: gyors felírás bárhonnan (fejléc gomb, Alt+I, „💡 Ötletnek” az eredménynél),
 // továbbküldés a MI-segítőnek (kép/videó prompt), közvetlenül a promptba vagy egy storyboard új jelenetének.
 const TAGS=[['kép','🖼 Kép'],['videó','🎬 Videó'],['storyboard','🎞 Storyboard']];
@@ -36,6 +37,7 @@ export function createIdeas({request,notify,setPrompt,translate=t=>t}){
     text,el('div',{class:'idRow'},...tagBoxes.map(x=>x[1]),pick,preview,dropImg,fileIn),
     el('div',{class:'idRow'},saveBtn,cancelEdit,status),
     el('div',{class:'idRow'},fSel,tSel,search),list));
+  dialog.querySelector('.idHead').after(guideButton('Ötlettár',guides.ideas));
   document.body.append(dialog);
   const setImage=url=>{draft.image=url||'';preview.src=draft.image;preview.hidden=!draft.image;dropImg.hidden=!draft.image;};
   async function addFile(f){if(!f||!/^image\//.test(f.type))return;try{setImage(await shrinkImage(await fileToURL(f)));}catch(e){status.textContent=e.message;}}

@@ -1,4 +1,5 @@
-import {readFile,stat} from 'node:fs/promises';
+import {readFile,stat,readdir,link,unlink} from 'node:fs/promises';
+import {randomUUID} from 'node:crypto';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -17,7 +18,8 @@ export async function windowsProtect(action,value,{spawnImpl=spawn}={}){
  });
 }
 
-export function createModelCredentials({root,platform=process.platform,protect=windowsProtect}={}){
+export function createModelCredentials({root,platform=process.platform,protect=windowsProtect,sharedDirectory}={}){
+ if(platform==='win32'&&sharedDirectory)return createSharedCredentials({root,protect,directory:sharedDirectory});
  const file=path.join(root,'data','model-credentials.dpapi.json'),tokens=new Map(),remembered=new Set(),issues=new Map();let encrypted={},initializing,serial=Promise.resolve(),storeError=false;
  async function init(){if(!initializing)initializing=(async()=>{
   try{if((await stat(file)).size>100000)throw Error();const data=JSON.parse(await readFile(file,'utf8'));if(data.schema!=='creator-hub.model-credentials.dpapi'||!data.providers||typeof data.providers!=='object')throw Error();encrypted=data.providers;
@@ -35,4 +37,109 @@ export function createModelCredentials({root,platform=process.platform,protect=w
   });serial=next;return next;
  }
  return {ready:init,get:provider=>tokens.get(provider),set,async status(){await init();return {canRemember:platform==='win32',storeError,providers:Object.fromEntries(providers.map(p=>[p,{configured:tokens.has(p),remembered:remembered.has(p),error:issues.get(p)||null}]))};},clear(){tokens.clear();}};
+}
+
+async function legacyCredentialFiles(root){
+ const file=base=>path.join(base,'data','model-credentials.dpapi.json');
+ const files=new Set([file(root)]);
+ // Public ZIPs have a branded container and application folder. Check adjacent
+ // Creator Hub installs only, leaving unrelated projects and accounts alone.
+ for(const parent of new Set([path.dirname(root),path.dirname(path.dirname(root))])){
+  const names=await readdir(parent,{withFileTypes:true}).catch(()=>[]);
+  for(const entry of names.filter(e=>e.isDirectory()&&/^artoftomworks[-_]creator[-_]?hub/i.test(e.name)).slice(0,80)){
+   const base=path.join(parent,entry.name);
+   files.add(file(base));
+   files.add(file(path.join(base,'ArtofTomworks_CreatorHub')));
+  }
+ }
+ const found=[];
+ for(const name of files)try{
+  const info=await stat(name);
+  if(info.isFile()&&info.size<=100000)found.push({name,mtime:info.mtimeMs});
+ }catch{}
+ const own=file(root);
+ found.sort((a,b)=>Number(b.name===own)-Number(a.name===own)||b.mtime-a.mtime);
+ return found;
+}
+
+function createSharedCredentials({root,protect,directory}){
+ const cached=new Map(),temporary=new Map(),issues=new Map();
+ let migration,pending,serial=Promise.resolve();
+ const file=provider=>path.join(directory,provider+'.dpapi.json');
+ async function unlock(provider,value){
+  if(typeof value!=='string'||!value||value.length>20000)throw failure();
+  const result=JSON.parse(await protect('decrypt',value)),token=result.token;
+  if(result.provider!==provider||typeof token!=='string'||!token.trim()||token.length>2000||/[\r\n\0]/.test(token))throw failure();
+  return token;
+ }
+ async function migrate(){
+  for(const {name} of await legacyCredentialFiles(root)){
+   let legacy;
+   try{legacy=JSON.parse(await readFile(name,'utf8'));}catch{continue;}
+   if(legacy.schema!=='creator-hub.model-credentials.dpapi')continue;
+   for(const provider of providers){
+    const value=legacy.providers?.[provider],target=file(provider);
+    if(!value||await stat(target).catch(()=>null))continue;
+    try{await unlock(provider,value);}catch{continue;}
+    const staging=target+'.'+randomUUID()+'.tmp';
+    try{
+     await atomicJSON(staging,{value});
+     try{await link(staging,target);}catch(e){if(e.code!=='EEXIST')throw e;}
+    }finally{await unlink(staging).catch(()=>{});}
+   }
+  }
+ }
+ async function refresh(){
+  migration??=migrate().catch(error=>{migration=null;throw error;});
+  await migration;
+  for(const provider of providers){
+   let value;
+   try{
+    const target=file(provider);
+    if((await stat(target)).size>30000)throw failure();
+    value=JSON.parse(await readFile(target,'utf8')).value;
+    if(value!==null&&typeof value!=='string')throw failure();
+    if(value&&cached.get(provider)?.value!==value){
+     const token=await unlock(provider,value);
+     cached.set(provider,{value,token});
+    }else if(!value)cached.delete(provider);
+    issues.delete(provider);
+   }catch(error){
+    cached.delete(provider);
+    if(error.code==='ENOENT')issues.delete(provider);
+    else issues.set(provider,'unlock_failed');
+   }
+  }
+ }
+ function ready(){
+  pending??=refresh().finally(()=>{pending=null;});
+  return pending;
+ }
+ function get(provider){return temporary.get(provider)||cached.get(provider)?.token;}
+ async function set({provider,token,remember=false}={}){
+  if(!providers.includes(provider)||typeof token!=='string'||token.length>2000||/[\r\n\0]/.test(token)||typeof remember!=='boolean')throw Error('Érvénytelen forráskulcs.');
+  token=token.trim();
+  const next=serial.catch(()=>{}).then(async()=>{
+   await ready();
+   if(issues.has(provider)&&token)throw failure();
+   if(remember||!token){
+    const payload=JSON.stringify({provider,token}),value=token?await protect('encrypt',payload):null;
+    if(token&&(typeof value!=='string'||!value||value===payload||value===token))throw failure();
+    await atomicJSON(file(provider),{value});
+    temporary.delete(provider);
+    if(value)cached.set(provider,{value,token});
+    else cached.delete(provider);
+    issues.delete(provider);
+   }else temporary.set(provider,token);
+   return {saved:!!token,temporary:!!token&&!remember,remembered:!!token&&remember,removed:!token};
+  });
+  serial=next;
+  return next;
+ }
+ return {ready,get,set,async status(){
+  await ready();
+  return {canRemember:true,storeError:false,providers:Object.fromEntries(providers.map(provider=>[provider,{
+   configured:!!get(provider),remembered:cached.has(provider)||issues.has(provider),error:issues.get(provider)||null
+  }]))};
+ },clear(){cached.clear();temporary.clear();}};
 }

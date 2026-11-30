@@ -21,4 +21,6 @@ test('an LTX 2.5 distilled catalog title supplies the 8-step baseline',async()=>
  const model={name:'ltx25FP8Comfyui_v10.safetensors',family:'ltx',catalogTitle:'LTX 2.5 22B Distilled'};
  assert.equal(automaticSamplingDefaults(model).steps,8);
  assert.deepEqual(stepAdviceChoices(model,20),[8,12,20]);
+ assert.deepEqual(stepAdviceChoices(model,8),[8,12,20]);
+ assert.deepEqual(stepAdviceChoices(ltx,20),[8,20,30]);
 });

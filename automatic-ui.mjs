@@ -92,14 +92,16 @@ export function createAutomaticUI({$,current,state,request,act,capture,edited,dr
  for(const id of ['steps','cfg','sampler','scheduler','denoise','guidance'])$(id).onchange=()=>{capture();const s=current().controls.sampling||={};s[id]=['sampler','scheduler'].includes(id)?$(id).value:Number($(id).value);delete current().samplingPolicyNotice;remember(current(),{manual:true});edited();};
  for(const id of ['count','seedMode'])$(id).onchange=()=>{capture();current().count=Number($('count').value);current().seedMode=$('seedMode').value;if(id==='seedMode')current().seedModeExplicit=true;edited();};
  /* 0.16 DEV: build an independent plan for another model (multi-model runs) – the current selection is not changed */
- async function planFor(id,{width,height,steps,duration,useImage:requestedImage}={}){
-  await refresh();const c=current(),model=inventory?.models.find(m=>m.id===id);
+ async function planFor(id,{width,height,steps,duration,useImage:requestedImage,sampling:manualSampling,mode=state().mode}={}){
+  await refresh();const c=state()[mode],model=inventory?.models.find(m=>m.id===id);
   if(!model)throw Error('A modell nincs a listában: '+id);if(!model.supported||model.status&&model.status!=='ready')throw Error(model.name+': '+(model.reason||'nem használható.'));
   const profile=state().modelSamplingProfiles?.[profileKey(id)],useImage=requestedImage??(c.useImage!==false&&!!c.image);
-  const sampling=selectionSampling({sampling:samplingForModelChange(c),model,previousFamily:selected()?.family,profile,policy:'remember',mode:state().mode,useImage});
+  const sampling=selectionSampling({sampling:samplingForModelChange(c),model,previousFamily:inventory?.models.find(m=>m.id===c.automatic?.id)?.family,profile,policy:'remember',mode,useImage});
   const stepSource=Number.isInteger(steps)?'manual':(profile?.version||0)>=3&&Number.isInteger(profile?.sampling?.steps)?'own':'default';
+  Object.assign(sampling,manualSampling);
   if(Number.isInteger(steps))sampling.steps=steps;
   const overrides={...(profile?.overrides||{})},choices={...(profile?.choices||{})};
+  for(const key of ['sampler','scheduler'])if(typeof manualSampling?.[key]==='string'){overrides[key]=true;choices[key]=sampling[key];}
   const built=await request('automatic/build',{backend:state().backend,id,width:width??c.width,height:height??c.height,duration:duration??c.duration,useImage,sampling,samplingOverrides:overrides});
   const kept=retainLoras(c,model.family,inventory),before=[...(c.controls.loras||[]),...(c.controls.addedLoras||[])].filter(r=>!r.stripRemoved&&r.enabled!==false).length;
   return {model,info:built.info,sampling:built.sampling,stepSource,controls:{loras:[],models:[],addedLoras:kept,allowUnknownLoras:false,sampling:built.sampling,samplingOverrides:overrides,samplingChoices:choices,seed:c.seed},droppedLoras:Math.max(0,before-kept.filter(r=>r.enabled!==false).length)};

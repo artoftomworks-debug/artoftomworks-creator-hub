@@ -1,7 +1,8 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 import {markNew} from './new-feature-ui.mjs';
 import {advisorModel} from './ai-review-ui.mjs';
 import {stepAdviceChoices,SAMPLING_SOURCE_TEXT,automaticSamplingDefaults} from './sampling-policy.mjs';
-import {presetLabel,sizeAdviceChoices} from './settings.mjs';
+import {explicitAspect,presetLabel,sizeAdviceChoices} from './settings.mjs';
 import {imageSize} from './preflight-ui.mjs';
 import {openOnlineLoras} from './lora-suggest-ui.mjs';
 
@@ -27,7 +28,7 @@ export function openCreativeAdvice({title,task,apply,applyText,applySize,tryStep
  const status=element('p');status.setAttribute('role','status');
  const output=element('textarea');output.rows=7;output.hidden=true;
  const extra=element('div');
- dialog.append(header);
+ dialog.append(header,guideButton(title,[{...guides.advice[0],target:()=>input.isConnected?input:run},{...guides.advice[1],target:()=>output}]));
  if(promptLabel)dialog.append(question);
  dialog.append(run);
  if(onlineLoras){
@@ -123,13 +124,15 @@ export function openStepAdvice({request,notify,getPlan,apply,trial}){
  return openCreativeAdvice({title:'Videós lépésszám ajánlása',request,notify,applyLabel:'Lépésszám',trySteps:trial,
   async task(assistant){
    const plan=await getPlan();
-   const {model,steps,source,prompt,width,height,duration}=plan;
+   const {model,steps,source,prompt,width,height,duration,negative,sampling,startImage,twoStage,loras}=plan;
    const choices=stepAdviceChoices(model,steps);
    if(!choices.length)throw Error('A lépésszám ennél a workflow-nál nem állítható.');
    const result=await advice(request,assistant,'steps',{
     model:model.name,family:model.family,variant:model.variant,catalogTitle:model.catalogTitle,
     current:steps,source,baseline:automaticSamplingDefaults(model).steps,choices,
-    prompt:String(prompt||'').slice(0,2200),width,height,duration
+    prompt:String(prompt||'').slice(0,2200),negative:String(negative||'').slice(0,400),width,height,duration,
+    ...(sampling?{sampler:sampling.sampler,scheduler:sampling.scheduler,cfg:sampling.cfg}:{}),
+    startImage,twoStage,loras:loras?.slice(0,8)
    });
    const summary=String(steps)+' · '+(SAMPLING_SOURCE_TEXT[source]||source);
    return {...result,summary,maxCount:1000,plan};
@@ -140,20 +143,24 @@ export function openStepAdvice({request,notify,getPlan,apply,trial}){
 
 export function openSizeAdvice({request,notify,prompt,mode,current,families,image,apply}){
  if(!prompt.trim()){notify('Írj promptot a méretajánláshoz.');return;}
- const choices=sizeAdviceChoices(mode,current,families);
+ const requested=explicitAspect(prompt);
+ const choices=sizeAdviceChoices(mode,current,families,requested);
  return openCreativeAdvice({title:'✦ Méretajánlás',request,notify,applySize:apply,
   async task(model){
    const start=await imageSize(image);
    const result=await advice(request,model,'size',{
     prompt:prompt.slice(0,2200),mode,choices:Object.keys(choices),
-    image:start?{width:start.width,height:start.height}:null
+    availableSizes:choices,image:start?{width:start.width,height:start.height}:null
    });
-   const size=choices[result.orientation];
+   const orientation=requested?.orientation||result.orientation;
+   const size=choices[orientation];
    if(!size)throw Error('Az MI nem adott használható képarányt. Próbáld újra.');
    const differs=start?.width&&start?.height&&
     Math.abs(Math.log((start.width/start.height)/(size.width/size.height)))>.12;
    const labels={landscape:'Fekvő',portrait:'Álló',square:'Négyzetes'};
-   return {...result,size,summary:labels[result.orientation]+' · '+presetLabel(size.width,size.height)+
+   const approximate=requested&&size.width*requested.height!==size.height*requested.width;
+   return {...result,size,summary:labels[orientation]+' · '+presetLabel(size.width,size.height)+
+    (approximate?' · A modellkorlátok miatt közelítő arány.':'')+
     (differs?' · A kezdőkép eltérő aránya miatt levágás lehet.':'')};
   }
  });

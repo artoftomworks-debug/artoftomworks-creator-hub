@@ -25,7 +25,7 @@ export function createCharacterUI({$,state,current,request,edited,notify,selecte
  const bookRow=el('div',null,'charRow charBook');bookRow.append(el('span','Karakterkönyv:'),book,bookName,bookSave,bookDel);
  side.append(row,wL,bookRow);const body=el('div',null,'charBody');body.append(face,side);
  panel.append(sum,help,onL,body,status,bar,instRow);
- const anchor=$('recipePanel')||$('prompt')?.closest('label');anchor?.parentNode.insertBefore(panel,anchor);
+ const anchor=$('recipePanel')||$('positivePromptField');anchor?.parentNode.insertBefore(panel,anchor);
  let pack=null,timer=null;
  const ch=()=>{const c=current();c.character??={enabled:false,image:'',weight:0.9};return c.character;};
  function render(){

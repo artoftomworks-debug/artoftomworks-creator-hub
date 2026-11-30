@@ -12,7 +12,7 @@ export function getStartPlan($,group=false){
 }
 
 import {markNew} from './new-feature-ui.mjs';
-import {availableSizePresets,sizeProblem,nearestSize,savedSizeLabel,saveSizePreset} from './settings.mjs';
+import {availableSizePresets,sizeProblem,nearestSize,presetLabel,savedSizeLabel,saveSizePreset} from './settings.mjs';
 export function createWorkbench({$,current,getState,request,act,edited,capture,save,renderLoras,draw,notify,onFavorite=()=>{},samplingInfo=()=>''}){
  let loading=false;
  const mode=()=>getState().mode;

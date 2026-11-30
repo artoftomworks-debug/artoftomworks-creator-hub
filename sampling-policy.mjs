@@ -24,7 +24,8 @@ export function stepAdviceChoices(model,current){
  if(!Number.isInteger(current)||current<1)return [];
  const recommended=automaticSamplingDefaults(model).steps;
  const alternate=Math.min(1000,Math.round(recommended*1.5));
- return [...new Set([current,recommended,alternate])].sort((a,b)=>a-b);
+ const ltxOptions=model.family==='ltx'?[8,20]:[];
+ return [...new Set([current,recommended,alternate,...ltxOptions])].sort((a,b)=>a-b);
 }
 export function automaticSamplingDefaults(model){const family=model.family,known=knownModelProfile(model);return {steps:family==='moss'?50:20,cfg:['moss','h3','ltx','flux1','krea2'].includes(family)?1:7,sampler:'euler',scheduler:['h3','moss','ltx'].includes(family)?'simple':'normal',denoise:1,guidance:3.5,...(known?null:nameHints(model)),...(known?.values||{})};}
 // Próbasor: néhány lépésszám ugyanazzal a seeddel. Desztillált (gyors) modellnél sűrűbben a kis értékek körül.

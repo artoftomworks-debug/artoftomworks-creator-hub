@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 // 0.16 DEV — ✦ MI-kiértékelés egy „Több modellel” sorozat végén (opcionális, gombnyomásra).
 // A helyi, képet értő MI-modell képenként pontoz (0–10), hibákat és erősségeket ír; a végén kiemeli
 // a legjobbat összesen és modellenként. Csak javaslat – a kiválasztás a felhasználóé. MI nélkül a Hub ugyanúgy működik.
@@ -57,7 +58,7 @@ export async function openReview({request,label,notify,video=false,entries=null}
   if(!items.length){notify((video?'Ebben a sorozatban nincs kész videó.':'Ebben a sorozatban nem találok kész képet:')+' '+label,true);return;}
   if(video)items.splice(4);
   let prompt='';try{prompt=(await request('history/details?id='+encodeURIComponent(items[0].id)))?.prompt||'';}catch{}
-  const d=el('dialog',null,'generationDialog aiReviewDialog'),head=el('div',null,'sectionTitle'),close=el('button','Bezárás');close.type='button';head.append(el('h2','✦ MI-kiértékelés · '+label),close);d.append(head);
+  const d=el('dialog',null,'generationDialog aiReviewDialog'),head=el('div',null,'sectionTitle'),close=el('button','Bezárás');close.type='button';head.append(el('h2','✦ MI-kiértékelés · '+label),close);d.append(head,guideButton(label,guides.review));
   d.append(el('p',`A helyi MI (${model}) képenként pontoz a prompthoz és a minőséghez. Csak javaslat – a választás a tiéd. Közben generálás nem fut; a MI a végén kiürül a memóriából.`,'muted'));
   if(video)d.append(el('p','Klipenként hat képkockát vizsgál, legfeljebb négy videóból.', 'muted'));
   const st=document.createElement('style');st.textContent='.aiReviewDialog{width:min(860px,95vw);max-height:92vh}.aiReviewDialog .arRow{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:6px;border-bottom:1px solid #22404b}.aiReviewDialog img{width:96px;height:96px;object-fit:cover;border-radius:6px}.aiReviewDialog .arScore{font-weight:700;color:var(--gold,#f2c584)}.aiReviewDialog .arBest{outline:2px solid var(--gold,#f2c584);border-radius:8px}.aiReviewDialog .arList{max-height:52vh;overflow:auto}';d.append(st);

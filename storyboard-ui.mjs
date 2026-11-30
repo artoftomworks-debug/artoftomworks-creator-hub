@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 import {markNew} from './new-feature-ui.mjs';
 // 0.16 DEV — 🎞 Storyboard: jelenetek megtervezése kulcsképekkel, mielőtt videó készül.
 // Jelenetkártyák (szöveg, hossz) · közös stílus és seed (egységes kinézet) · kulcskép minden jelenethez az aktív képmodellel ·
@@ -118,7 +119,7 @@ export function createStoryboardUI({request,collectPlan,automatic,state,current,
       status.textContent=dirty?'nincs mentve':'';}
     d.addEventListener('close',()=>{dead=true;clearTimeout(timer);if(dirty)void persist(true).catch(()=>{});d.remove();});
     const z=Number.parseFloat(getComputedStyle(document.documentElement).zoom)||1;if(z!==1){d.style.width=`min(1280px,${(97/z).toFixed(2)}vw)`;d.style.maxWidth=`${(97/z).toFixed(2)}vw`;d.style.height=`min(1000px,${(92/z).toFixed(2)}vh)`;}
-    document.body.append(d);d.showModal();load(board);if(!list.length)touch();
+    head.after(guideButton('Storyboard',guides.storyboard));document.body.append(d);d.showModal();load(board);if(!list.length)touch();
   }
   return {open};
 }

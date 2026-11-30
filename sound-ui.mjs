@@ -1,3 +1,4 @@
+import {guideButton,guides} from './guided-help-ui.mjs';
 // 0.16 DEV — 🔊 Hang a videókhoz: egyszerű hangszerkesztő párbeszéd (úsztatás, hangerő, kiegyenlítés, háttérzene ducking-gal).
 const css=`.soundDialog{width:min(560px,94vw);padding:0;border:1px solid var(--gold,#f2c584);border-radius:12px;background:#0d1d26;color:#e8f0f4}
 .soundDialog::backdrop{background:#000a}.soundDialog .sdBody{display:flex;flex-direction:column;gap:10px;padding:14px 16px}
@@ -24,6 +25,7 @@ export function createSoundUI({request,notify,onDone=()=>{}}){
       el('div',{class:'sdChecks'},el('label',{title:'A zene automatikusan halkabb, amikor a videó saját hangja szól (beszéd, effekt)'},duck,el('span',{textContent:'Zene halkítása, amikor a videó hangja szól'})))),
     el('div',{class:'sdNote',textContent:'A kép nem változik és nem kódolódik újra; az eredmény új videóként jelenik meg az Előzményekben. Az eredeti érintetlen marad.'}),
     status,el('div',{class:'sdActs'},close,run)));
+  title.after(guideButton('Hang a videóhoz',guides.sound));
   document.body.append(dialog);
   const setMusic=(url,name)=>{music=url||'';musicName.textContent=music?name:'Nincs zene kiválasztva.';dropMusic.hidden=!music;};
   fileIn.onchange=()=>{const f=fileIn.files[0];if(!f)return;if(f.size>16*1024**2){status.textContent='A zene legfeljebb kb. 16 MiB lehet.';fileIn.value='';return;}const r=new FileReader();r.onload=()=>{let u=String(r.result);if(/^data:(application\/octet-stream|);/.test(u)){const ext=f.name.split('.').pop().toLowerCase();const t={mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac'}[ext];if(t)u=u.replace(/^data:[^;]*;/,'data:'+t+';');}setMusic(u,'🎵 '+f.name);};r.readAsDataURL(f);};

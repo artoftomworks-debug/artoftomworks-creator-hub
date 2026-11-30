@@ -90,7 +90,8 @@ export function applyControls(raw,info,controls={}){
 }
 export function compileRenderShot(raw,plan,imagePath,prefix){
  const info=inspectRenderSource(raw,plan.output),bundle=applyControls(raw,info,plan.controls),dims=renderDimensions(plan.width,plan.height);
- if(info.videoFamily==='ltx'){const p=renderBranch(bundle.prompt,info.output),{width:w2,height:h2,twoStage,...timing}=compileLTX(p,info,plan,imagePath,prefix,setScalar);return {prompt:renderBranch(p,info.output),workflow:null,timing,...dims,...(twoStage?{width:w2,height:h2,twoStage}:{}),output:info.output};}if(info.mode==='video')return compileVideoAtHub(bundle,plan,imagePath,prefix);
+ if(plan.nameModel){const label=modelFilenameLabel(inspectRenderSource(bundle,info.output).models);if(label)prefix+='_'+label;}
+ if(info.videoFamily==='ltx'){const p=renderBranch(bundle.prompt,info.output),{width:w2,height:h2,twoStage,...timing}=compileLTX(p,info,plan,imagePath,prefix,setScalar);return {prompt:renderBranch(p,info.output),workflow:null,timing,...dims,...(twoStage?{width:w2,height:h2,twoStage}:{}),output:info.output,prefix};}if(info.mode==='video')return compileVideoAtHub(bundle,plan,imagePath,prefix);
  if(!plan.prompt?.trim())throw Error('Írj képpromptot.');
  let p=renderBranch(bundle.prompt,info.output);
  for(const id of info.positive)for(const key of ['text','text_g','text_l'])if(key in p[id].inputs)setScalar(p,id,key,plan.prompt);
@@ -102,7 +103,6 @@ export function compileRenderShot(raw,plan,imagePath,prefix){
   for(const n of Object.values(p))for(const[k,v]of Object.entries(n.inputs))if(Array.isArray(v)&&v[0]===from&&v[1]===0)n.inputs[k]=[id,0];
   p[id]={class_type:'ImageScale',inputs:{image:[from,0],upscale_method:'lanczos',width:dims.width,height:dims.height,crop:'center'}};
  }
- if(plan.nameModel){const label=modelFilenameLabel(inspectRenderSource(bundle,info.output).models);if(label)prefix+='_'+label;}
  p[info.output].inputs.filename_prefix=prefix;p=renderBranch(p,info.output);
  return {prompt:p,workflow:renderEditableCopy(renderBundle(raw),p),timing:{frames:1,fps:0,seconds:0},...dims,output:info.output,prefix};
 }
@@ -112,7 +112,7 @@ function compileVideoAtHub(bundle,plan,imagePath,prefix){
  if(imagePath){const id=String(Math.max(...Object.keys(p).map(Number))+1);p[id]={class_type:'LoadImage',inputs:{image:imagePath}};h3.first_frame=[id,0];}else {if(info.needsImage)throw Error('Ehhez a videótervhez kezdőkép szükséges.');delete h3.first_frame;}
  for(const id of info.negativeNodes||[])for(const key of ['text','text_g','text_l'])if(key in p[id].inputs)setScalar(p,id,key,String(plan.negative||''));
  p[info.create].inputs.fps=24;p[info.output].inputs.filename_prefix=prefix;
- const prompt=renderBranch(p,info.output);return {prompt,workflow:renderEditableCopy(bundle,prompt),timing,width:plan.width,height:plan.height,output:info.output};
+ const prompt=renderBranch(p,info.output);return {prompt,workflow:renderEditableCopy(bundle,prompt),timing,width:plan.width,height:plan.height,output:info.output,prefix};
 }
 
 // Standard UI JSON import uses the backend's own declared widget order.

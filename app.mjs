@@ -7,7 +7,7 @@ import {createFinishUI} from './finish-ui.mjs';
 import {createHistoryCompare} from './compare-ui.mjs';
 import {createResourceUI} from './resource-ui.mjs';
 import {createMotionUI} from './motion-ui.mjs';
-import {composeVideoPrompt} from './motion-model.mjs';import {soundText as soundPlanText,audioCapableFamily,workflowHasAudio} from './sound-plan.mjs';
+import {createVideoContinuity,continuityPrompt,normalizeContinuity,hasActiveVideoStart,START_IMAGE_REQUIRED} from './video-continuity.mjs';import {soundText as soundPlanText,audioCapableFamily,workflowHasAudio} from './sound-plan.mjs';
 import {advanceSeriesSeed} from './seed-reservation.mjs';
 import {createVideoActions} from './video-actions-ui.mjs';
 let createSceneUI;try{({createSceneUI}=await import('./scene-ui.mjs'));}catch{/* The running backend may still be the previous version during a staged update. */}
@@ -31,7 +31,8 @@ import {createLibraryUI,familyName} from './library-ui.mjs';
 import {createWorkbench} from './workbench-ui.mjs';
 const $=id=>document.getElementById(id),activeStates=['submitting','queued','running','cancelling'];
 const blank=()=>({source:null,info:null,prompt:'',negative:'',width:1024,height:1024,duration:5,seed:42,image:'',count:1,seedMode:'increment',seedStep:1,controls:{loras:[]}});
-let characterUI=null,nodeUpdating=false,updatesUI=null,resourceUI=null,setupUI=null,trialUI=null,motionUI=null,lastEstimatedRun="",sceneUI;
+let previousCreation=null;
+let characterUI=null,nodeUpdating=false,updatesUI=null,resourceUI=null,setupUI=null,trialUI=null,motionUI=null,continuityUI=null,lastEstimatedRun="",sceneUI;
 let startImageGuard=null;let state={workspaceId:crypto.randomUUID(),schema:'artoftomworks.creator-hub.project',version:1,mode:'image',backend:$('backend').value,image:blank(),video:{...blank(),width:1024,height:576},tools:[],runId:''},run=null,busy=false,lastMedia='',resultKey='',saveTimer,pollTimer,restoredDraft=false,lastRunNotice='';
 let samplingGuard=null,viewMode=null,modelTrial=null,lastFinishNotice='',finishUI,historyCompare,previewImportUI,generationActions,layoutUI,bench,libraryUI,automaticUI,recipeUI,historyUI,engineUI,modelBrowserUI,studioUI,activeModelUI,seedUI;
 let runViewVersion=0,activePreviewJob='';let viewedResult=null;let resultEntries=[],compareSelection=new Set();
@@ -94,7 +95,7 @@ function save(){clearTimeout(saveTimer);saveTimer=setTimeout(()=>void request('d
 /* 0.16 DEV: az állapotsor a valódi következő lépést mutatja (nem mindig „Válassz modellt…”) */function nextStepHint(){const c=current();if(!c)return '';if(c.blockedModel)return c.blockedModel.reason||'A kiválasztott modell nem használható – válassz másikat.';if(!c.info)return 'Válassz modellt az Alkotás panel „Aktív modell” mezőjében.';if(!String(c.prompt||'').trim())return 'Írd be a Pozitív promptba, mit alkossunk – utána indíthatod a generálást.';return 'Minden kész: a „Generálás indítása” gombbal indíthatod.';}
 let lastHint='Válassz modellt, írd be a promptot, és indíthatod az alkotást.';
 /* csak a korábbi tippet cseréli; egy valódi üzenetet (pl. „Aktív modell: …”) nem ír felül */let hintShown=true;/* a fordító átírja a szöveget, ezért jelzővel követjük, hogy az üzenetsorban még tipp áll-e */function showHint(){const m=$('message');if(busy||active()||m.classList.contains('error')||!hintShown)return;const t=nextStepHint();if(t&&t!==lastHint){m.textContent=t;lastHint=t;}}
-function edited(){refreshGroupPromptUndo();setupUI?.changed();trialUI?.changed();motionUI?.render();current().prepared=false;current().preparedRunId='';$('exportWorkflow').disabled=true;$('start').disabled=nodeUpdating||busy||active()||!current().info||!!current().blockedModel;bench?.summary();layoutUI?.update();save();showHint();}
+function edited(){continuityUI?.render();refreshGroupPromptUndo();setupUI?.changed();trialUI?.changed();motionUI?.render();current().prepared=false;current().preparedRunId='';$('exportWorkflow').disabled=true;$('start').disabled=nodeUpdating||busy||active()||!current().info||!!current().blockedModel;bench?.summary();layoutUI?.update();save();showHint();}
 function capture(){const c=current();for(const key of ['prompt','negative'])c[key]=$(key).value;for(const key of ['width','height','duration','seed'])c[key]=Number($(key).value);c.controls.seed=c.seed;if(c.seed===-1){c.seedMode='random';$('seedMode').value='random';}state.backend=$('backend').value;state.projectName=$('projectName').value.trim();}
 /* 0.17: egyetlen „Hiányzók folytatása” – a képernyőn lévő terv hiányzói ÉS a félbemaradt (szünetelő) körök */
 let stuckRound=[];const MISSING_STATES=['planned','failed','cancelled','unknown'];
@@ -102,7 +103,12 @@ function setStuck(q){const list=q&&!q.armed?(q.entries||[]).filter(e=>['paused',
 function missingSummary(){if(stuckRound.length){let images=0;const models=new Set();for(const e of stuckRound){const n=Number(e.batch?.images)||1;images+=Math.max(0,n-Math.min(n,Number(e.done)||0));if(e.batch?.model)models.add(e.batch.model);}return {images:Math.max(images,stuckRound.length),models:models.size,round:true};}const n=run?.jobs?.filter(j=>MISSING_STATES.includes(j.state)).length||0;return n?{images:n,models:0,round:false}:null;}
 function renderMissing(){const b=$('resumeRun');if(!b)return;let info=$('missingInfo'),drop=$('dropMissing');if(!info){info=document.createElement('span');info.id='missingInfo';info.className='muted missingInfo';drop=document.createElement('button');drop.id='dropMissing';drop.type='button';drop.textContent='✕ Elvetés';drop.title='A félbemaradt kör kikerül a sorból; a kész képek megmaradnak';drop.onclick=()=>void act(async()=>{const ids=stuckRound.map(e=>e.id);if(!ids.length)return;await request('generation/cancel',{ids,now:true});stuckRound=[];message('A félbemaradt kör elvetve; a kész képek megmaradtak.');});b.after(drop,info);}
  const m=missingSummary(),sp=t=>{const x=document.createElement('span');x.textContent=t;return x;};drop.hidden=!stuckRound.length;drop.disabled=!!busy;info.hidden=!m;info.replaceChildren(...(m?[m.images+' ',sp('kép hiányzik'),...(m.models>1?[' · '+m.models+' ',sp('modell')]:[])]:[]));}
-function busyUI(value){busy=value;resourceUI?.render();const running=active();$('prepare').disabled=nodeUpdating||value||running||!current().info||!!current().blockedModel;$('start').disabled=nodeUpdating||value||running||!current().info||!!current().blockedModel;$('stop').disabled=value||!running;/* 0.17.1: a leállító gombok csak generálás közben látszanak */$('stop').hidden=!running;$('stopAfter').hidden=!running;const stopping=running&&run?.stopAfterCurrent;$('stopAfter').disabled=value||!running||stopping;$('stopAfter').textContent=stopping?'✓ Megáll a mostani kép után':'A mostani kép után';$('stopAfter').classList.toggle('selected',!!stopping);$('stopAfter').setAttribute('aria-pressed',String(!!stopping));$('resumeRun').disabled=nodeUpdating||value||running||!(stuckRound.length||run?.jobs?.some(j=>MISSING_STATES.includes(j.state)));renderMissing();$('exportWorkflow').disabled=value||!run||current().preparedRunId!==run.id;
+function busyUI(value){busy=value;continuityUI?.render(value);
+ $('newCreation').disabled=$('restorePreviousDraft').disabled=value||nodeUpdating||!!active();
+ if(videoStepShortcut){
+  videoStepShortcut.hidden=state.mode!=='video'||!videoStepModel();
+  videoStepShortcut.disabled=nodeUpdating||value||!!active();
+ }resourceUI?.render();const running=active();$('prepare').disabled=nodeUpdating||value||running||!current().info||!!current().blockedModel;$('start').disabled=nodeUpdating||value||running||!current().info||!!current().blockedModel;$('stop').disabled=value||!running;/* 0.17.1: a leállító gombok csak generálás közben látszanak */$('stop').hidden=!running;$('stopAfter').hidden=!running;const stopping=running&&run?.stopAfterCurrent;$('stopAfter').disabled=value||!running||stopping;$('stopAfter').textContent=stopping?'✓ Megáll a mostani kép után':'A mostani kép után';$('stopAfter').classList.toggle('selected',!!stopping);$('stopAfter').setAttribute('aria-pressed',String(!!stopping));$('resumeRun').disabled=nodeUpdating||value||running||!(stuckRound.length||run?.jobs?.some(j=>MISSING_STATES.includes(j.state)));renderMissing();$('exportWorkflow').disabled=value||!run||current().preparedRunId!==run.id;
  for(const id of ['imageMode','videoMode','chooseSource','dasiwa','output','chooseImage','removeImage','prompt','negative','width','height','duration','seed','randomSeed','backend','loadProject','followOrientation','loraSearch','showDisabled','projectName'])$(id).disabled=value;
  for(const e of document.querySelectorAll('#loras input,#loras button,#loras select,#activeLoras button,#activeLoras input'))e.disabled=value||e.dataset.incompatible==='true';bench?.setDisabled(value);automaticUI?.setDisabled(value);recipeUI?.setDisabled(value);seedUI?.setDisabled(value);motionUI?.setDisabled(value);libraryUI?.contextChanged();layoutUI?.update();generationActions?.render();setupUI?.render();trialUI?.render();sceneUI?.update();syncResultActions();
 }
@@ -160,25 +166,77 @@ const videoActions=createVideoActions({$,onFinish:(ids,tab,extra)=>finishUI.open
 function resultHistoryEntry(e){return {id:e.m.historyId,filename:e.m.filename,subfolder:e.m.subfolder,project:run.title,created:e.j.finished||run.created,seed:e.j.seed,width:e.j.width,height:e.j.height,mode:e.video?'video':'image',fps:e.j.fps,url:e.url};}
 /* 0.17: „Több modellel” kör végén egy „A kör képei” gomb jelenik meg az eredménysáv fölött; helyet nem foglal, kattintásra
    felugró ablakban mutatja a teljes kört modellenként, nagyban lapozható. Új kör végén frissül. */
-async function loadRound(label){const items=[];for(let p=1;p<=8;p++){const r=await request('history?'+new URLSearchParams({project:label,page:String(p)}));items.push(...(r.items||[]).filter(e=>!e.trashed&&e.url));if(p>=(r.pages||1))break;}const {modelFromFilename}=await import('./ai-review-ui.mjs');const modelOf=e=>e.model||modelFromFilename(e.filename)||'';items.sort((a,b)=>modelOf(a).localeCompare(modelOf(b))||String(a.created).localeCompare(String(b.created)));return {items,modelOf};}
-function openRound(label,{items,modelOf,showGrid=true}){const d=document.createElement('dialog');d.className='generationDialog roundDialog';const head=document.createElement('div');head.className='sectionTitle';const h=document.createElement('h2');h.textContent='⧉ '+label;const close=document.createElement('button');close.type='button';close.textContent='✕';close.title='Bezárás';close.onclick=()=>d.close();head.append(h,close);const tools=document.createElement('div');tools.className='mmRow';const grid=document.createElement('button');grid.type='button';grid.textContent='▦ Rács';grid.title='Modellek × seedek táblázatban';grid.onclick=()=>{d.close();void import('./grid-ui.mjs').then(m=>m.openGrid({query:new URLSearchParams({project:label}).toString(),title:label,request,notify:message})).catch(e=>message(e.message,true));};if(showGrid)tools.append(grid);
+async function loadRound(runId,batchId){
+ const query=new URLSearchParams(batchId?{roundBatch:batchId}:{roundRun:runId}),items=[];
+ for(let page=1;;page++){
+  query.set('page',String(page));
+  const r=await request('history?'+query);
+  items.push(...(r.items||[]).filter(e=>e.url));
+  if(page>=(r.pages||1))break;
+ }
+ const {modelFromFilename}=await import('./ai-review-ui.mjs');
+ const modelOf=e=>e.batchModel||e.model||modelFromFilename(e.filename)||'';
+ items.sort((a,b)=>modelOf(a).localeCompare(modelOf(b))||a.created-b.created);
+ query.delete("page");return {items,modelOf,roundQuery:query.toString()};
+}
+async function showHistoryRound(entry){
+ const round=await loadRound(entry.runId,entry.batchId);
+ if(round.items.length)openRound(entry.project,round);
+}
+function openRound(label,{items,modelOf,showGrid=true,roundQuery}){const d=document.createElement('dialog');d.className='generationDialog roundDialog';const head=document.createElement('div');head.className='sectionTitle';const h=document.createElement('h2');h.textContent='⧉ '+label;const close=document.createElement('button');close.type='button';close.textContent='✕';close.title='Bezárás';close.onclick=()=>d.close();head.append(h,close);const tools=document.createElement('div');tools.className='mmRow';const grid=document.createElement('button');grid.type='button';grid.textContent='▦ Rács';grid.title='Modellek × seedek táblázatban';grid.onclick=()=>{d.close();void import('./grid-ui.mjs').then(m=>m.openGrid({query:roundQuery,title:label,request,notify:message})).catch(e=>message(e.message,true));};if(showGrid)tools.append(grid);
  if(items.some(entry=>entry.mode==='video')){
   const review=document.createElement('button');review.type='button';review.textContent='✦ Videók kiértékelése';
   review.onclick=()=>{d.close();void import('./ai-review-ui.mjs').then(m=>m.openReview({request,label,notify:message,video:true,entries:items})).catch(error=>message(error.message,true));};
   tools.append(review);
  }
- const body=document.createElement('div');body.className='roundBody';const gallery=()=>({items,onNavigate:e=>media(e.url,e.mode==='video',true)});let last=null,row=null;for(const e of items){const model=modelOf(e);if(model!==last||!row){last=model;const sec=document.createElement('section');sec.className='roundRow';const t=document.createElement('h3');t.textContent=model||'—';row=document.createElement('div');row.className='roundThumbs';sec.append(t,row);body.append(sec);}const currentRow=row;const mini=historyUI.thumb(e,gallery,async()=>{
- try{
-  const location=await request('history/location?'+new URLSearchParams({id:e.id}));
-  if(!d.open||!(location.missing||location.trashed))return;
-  const index=items.indexOf(e);
+ const body=document.createElement('div');body.className='roundBody';
+ const gallery=()=>({items,onNavigate:e=>media(e.url,e.mode==='video',true)});
+ const thumbnails=new Map();
+ function removeThumbnail(id){
+  const thumbnail=thumbnails.get(id);
+  if(!d.open||!thumbnail)return;
+  thumbnails.delete(id);
+  const index=items.findIndex(entry=>entry.id===id);
   if(index!==-1)items.splice(index,1);
-  mini.remove();
-  if(!currentRow.childElementCount)currentRow.parentElement.remove();
-  if(!items.length){const empty=document.createElement('p');empty.textContent='A körben nincs megjeleníthető eredmény.';body.append(empty);}
- }catch{/* A failed check leaves the existing preview warning visible. */}
-});mini.title=[model,e.width&&e.height?e.width+'×'+e.height:'',e.seed!=null?'seed '+e.seed:''].filter(Boolean).join(' · ');mini.onclick=()=>{media(e.url,e.mode==='video',true);historyUI.show(e,gallery());};row.append(mini);}d.append(head,tools,body);d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();}
-let displayedRound=null;
+  const row=thumbnail.parentElement;
+  thumbnail.remove();
+  if(!row.childElementCount)row.parentElement.remove();
+  if(!items.length){
+   const empty=document.createElement('p');empty.textContent='A körben nincs megjeleníthető eredmény.';body.append(empty);
+  }
+ }
+ let last=null,row=null;
+ for(const e of items){
+  const model=modelOf(e);
+  if(model!==last||!row){
+   last=model;
+   const section=document.createElement('section');section.className='roundRow';
+   const title=document.createElement('h3');title.textContent=model||'—';
+   row=document.createElement('div');row.className='roundThumbs';
+   section.append(title,row);body.append(section);
+  }
+  const mini=historyUI.thumb(e,gallery,async()=>{
+   try{
+    const location=await request('history/location?'+new URLSearchParams({id:e.id}));
+    if(location.missing||location.trashed)removeThumbnail(e.id);
+   }catch{/* Keep the preview warning when the file status cannot be verified. */}
+  });
+  mini.title=[model,e.width&&e.height?e.width+'×'+e.height:'',e.seed!=null?'seed '+e.seed:''].filter(Boolean).join(' · ');
+  mini.onclick=()=>{media(e.url,e.mode==='video',true);historyUI.show(e,gallery());};
+  thumbnails.set(e.id,mini);
+  row.append(mini);
+ }
+ const onTrash=event=>removeThumbnail(event.detail.id);
+ addEventListener('creatorhub:history-trash',onTrash);
+ d.append(head,tools,body);
+ d.addEventListener('close',()=>{
+  removeEventListener('creatorhub:history-trash',onTrash);
+  d.remove();
+ });
+ document.body.append(d);
+ d.showModal();
+}
+let roundRevision=0,roundIdentity='';
 function roundButton(count,title,open){
  let button=$('roundButton');
  if(!button){
@@ -192,35 +250,32 @@ function roundButton(count,title,open){
  button.onclick=open;
 }
 function syncRunRoundButton(){
- if(!run||displayedRound?.runId===run.id)return;
- const id=run.id;
- roundButton(resultEntries.length,run.title,()=>{
+ if(!run)return;
+ const {id,title,batch}=run,revision=++roundRevision;
+ const grouped=!!batch||/(^| · )Modell-összehasonlítás /.test(title);
+ const label=batch?.label||title;
+ const open=async()=>{
   if(run?.id!==id)return;
-  openRound(run.title,{items:resultEntries.map(resultHistoryEntry),modelOf:()=>'',showGrid:false});
- });
-}
-async function showSeriesResults(label,runIds){
- const id=run?.id;
- if(!id||!runIds.includes(id))return;
- try{
-  const round=await loadRound(label);
-  if(run?.id!==id||round.items.length<2)return;
-  displayedRound={label,runId:id};
-  try{localStorage.setItem('creatorHub.lastRound',JSON.stringify(displayedRound));}catch{}
-  roundButton(round.items.length,label,async()=>{
-   try{const current=await loadRound(label);if(run?.id===id)openRound(label,current);}
-   catch(e){message(e.message,true);}
-  });
- }catch(err){console.warn('series results',err);}
+  try{
+   if(grouped){
+    const round=await loadRound(id,batch?.id);
+    if(run?.id===id&&round.items.length){openRound(label,round);return;}
+   }
+   if(run?.id===id)openRound(title,{items:resultEntries.map(resultHistoryEntry),modelOf:()=>'',showGrid:false});
+  }catch(error){message(error.message,true);}
+ };
+ const existing=$('roundButton'),identity=batch?.id||(grouped?label:id);
+ if(!grouped||!existing||roundIdentity!==identity)roundButton(resultEntries.length,label,open);
+ else existing.onclick=open;
+ roundIdentity=identity;
+ if(grouped)void loadRound(id,batch?.id).then(round=>{
+  if(run?.id===id&&revision===roundRevision)roundButton(Math.max(resultEntries.length,round.items.length),label,open);
+ }).catch(error=>console.warn('round results',error));
 }
 function currentResultGallery(){return {items:resultEntries.map(resultHistoryEntry),onNavigate:e=>{media(e.url,e.mode==='video',true);for(const b of $('resultStrip').children)b.classList.toggle('selected',b.dataset.historyId===e.id);}};}
 if(createSceneUI)sceneUI=createSceneUI({request,getEntry:()=>viewedResult?.video?resultHistoryEntry(viewedResult):null,isBusy:()=>busy||nodeUpdating||active(),ensureBackend:()=>engineUI.ensure(),notify:message,onShow:(e,items)=>historyUI.show(e,items),onApply:async next=>{if(busy||nodeUpdating||active())throw Error('Várd meg az aktuális művelet végét.');capture();const previous=structuredClone(state);busyUI(true);try{state.video=next;state.mode='video';draw();edited();save();$('prompt').focus();}catch(e){state=previous;draw();throw e;}finally{busyUI(false);}}});
 function media(url,video=false,final=false){previewDisplayVersion++;$('frozenPreview').hidden=true;$('previewVideo').onended=null;$('previewVideo').onerror=null;$('previewVideo').autoplay=true;$('previewVideo').loop=true;if(final)previewPeeking=false;previewPeekPending=false;viewedResult=final?resultEntries.find(e=>e.url===url):null;const previewJob=run?.jobs.find(j=>activeStates.includes(j.state));$('previewContext').textContent=final&&viewedResult?'Elkészült · '+viewedResult.j.number+'. változat · seed '+(viewedResult.j.seed??'forrás'):'Élő előnézet · '+(previewJob?.number||'')+'. változat';$('deletePreview').hidden=true;/* 0.17.1: a 🗑 a gyors értékelő sávba került */$('placeholder').hidden=true;for(const id of ['preview','previewVideo','resultImage','resultVideo']){const element=$(id);element.hidden=true;if(element.tagName==='VIDEO')element.pause();}const id=final?(video?'resultVideo':'resultImage'):(video?'previewVideo':'preview');$(id).hidden=false;$(id).src=url;if(video&&!final)void $(id).play().catch(()=>{});seedUI?.render();videoActions.update();sceneUI?.update();syncQuickRate();}
-const shownHeal=new Set();function displayRun(r){/* 0.16 DEV: tell the user about an automatic memory repair */for(const j of r.jobs||[]){const n=j.healNote||'';if(n&&!shownHeal.has(r.id+j.shotId+n)){shownHeal.add(r.id+j.shotId+n);message(['↻ ','Önjavítás:',' ',n]);}}const estimateKey=r.id+':'+r.jobs.filter(j=>j.state==='complete').length;if(r.jobs.some(j=>j.state==='complete')&&estimateKey!==lastEstimatedRun){lastEstimatedRun=estimateKey;trialUI?.refresh();}runViewVersion++;const changedRun=run?.id!==r.id;run=r;state.runId=r.id;if(changedRun){void syncPreviewControl();previewDisplayVersion++;previewPeeking=false;previewPeekPending=false;$('frozenPreview').hidden=true;previewImportUI?.clear();lastMedia='';activePreviewJob='';$('deletePreview').hidden=true;viewedResult=null;syncResultActions();resultKey='';resultEntries=[];displayedRound=null;syncRunRoundButton();
- try{
-  const previous=JSON.parse(localStorage.getItem('creatorHub.lastRound')||'null');
-  if(previous?.runId===r.id&&previous.label)void showSeriesResults(previous.label,[r.id]);
- }catch{}
+const shownHeal=new Set();function displayRun(r){/* 0.16 DEV: tell the user about an automatic memory repair */for(const j of r.jobs||[]){const n=j.healNote||'';if(n&&!shownHeal.has(r.id+j.shotId+n)){shownHeal.add(r.id+j.shotId+n);message(['↻ ','Önjavítás:',' ',n]);}}const estimateKey=r.id+':'+r.jobs.filter(j=>j.state==='complete').length;if(r.jobs.some(j=>j.state==='complete')&&estimateKey!==lastEstimatedRun){lastEstimatedRun=estimateKey;trialUI?.refresh();}runViewVersion++;const changedRun=run?.id!==r.id;run=r;state.runId=r.id;if(changedRun){void syncPreviewControl();previewDisplayVersion++;previewPeeking=false;previewPeekPending=false;$('frozenPreview').hidden=true;previewImportUI?.clear();lastMedia='';activePreviewJob='';$('deletePreview').hidden=true;viewedResult=null;syncResultActions();resultKey='';resultEntries=[];syncRunRoundButton();
  compareSelection.clear();$('results').replaceChildren();$('resultStrip').replaceChildren();$('compareResults').disabled=true;for(const id of ['preview','previewVideo','resultImage','resultVideo']){$(id).hidden=true;if($(id).tagName==='VIDEO')$(id).pause();}$('placeholder').textContent='A jelenlegi sorozat előnézete és eredménye itt jelenik meg.';$('placeholder').hidden=false;}const job=r.jobs.find(j=>activeStates.includes(j.state))||r.jobs.find(j=>j.state==='planned')||r.jobs.at(-1),live=r.live,phase={loading:'Modell betöltése',sampling:'Generálás',decoding:'Kép / hang dekódolása',saving:'Mentés',waiting:'Várakozás',processing:'Feldolgozás',finishing:'Befejezés'};
  const currentPreviewJob=activeStates.includes(job.state)?r.id+':'+job.shotId+':'+(job.promptId||''):'';if(currentPreviewJob&&currentPreviewJob!==activePreviewJob){previewDisplayVersion++;previewPeeking=false;previewPeekPending=false;$('frozenPreview').hidden=true;activePreviewJob=currentPreviewJob;lastMedia='';for(const id of ['preview','previewVideo','resultImage','resultVideo']){$(id).hidden=true;if($(id).tagName==='VIDEO')$(id).pause();}viewedResult=null;$('deletePreview').hidden=true;$('placeholder').hidden=false;$('placeholder').textContent=job.number+'. változat · az aktuális előnézetre várunk.';$('previewContext').textContent='Aktuális sorozat · '+job.number+'. változat';}
  const names={planned:'Előkészítve',submitting:'Beküldés',queued:'Sorban áll',running:'Fut',cancelling:'Leállítás folyamatban',cancelled:'Megszakítva',complete:'Elkészült',failed:'Hiba',unknown:'Bizonytalan állapot'};
@@ -241,7 +296,68 @@ const shownHeal=new Set();function displayRun(r){/* 0.16 DEV: tell the user abou
 }
 async function poll(){const id=state.runId,version=runViewVersion;if(!id)return;const engine=engineUI?.getStatus();if(engine?.enabled&&engine.mode==='managed'&&(engine.state==='starting'||engineUI.isWaiting())){const key='starting:'+id;if(lastRunNotice!==key){message('A ComfyUI és a bővítmények még indulnak. A korábbi futás ellenőrzése ezután következik.');lastRunNotice=key;}return;}try{const value=await request('run/status?id='+encodeURIComponent(id));if(state.runId===id&&version===runViewVersion)displayRun(value);}catch(e){if(state.runId===id&&version===runViewVersion)message('A futás állapota nem kérdezhető le: '+e.message,true);}}
 for(const id of ['prompt','negative','width','height','duration','seed','backend','projectName'])$(id).addEventListener('input',()=>{capture();if(id==='seed'&&current().seed!==-1&&(current().seedMode!=='fixed'||!current().seedModeExplicit)){current().seedMode='increment';$('seedMode').value='increment';}edited();if(id==='backend'){delete state.image.catalog;delete state.video.catalog;state.image.prepared=false;state.video.prepared=false;updateComfy();bench?.render();}if(id==='width'||id==='height')bench?.sizes();if(id==='prompt'&&current().studioApplied&&!current().prompt.includes(current().studioApplied)){delete current().studioApplied;layoutUI?.update();}});
-for(const [id,mode]of [['imageMode','image'],['videoMode','video']])$(id).onclick=()=>{capture();state.mode=mode;draw();save();};
+function switchCreationMode(mode){capture();state.mode=mode;draw();save();}
+function clearCreationPreview(){
+ run=null;
+ runViewVersion++;
+ previewDisplayVersion++;
+ previewPeeking=previewPeekPending=false;
+ lastMedia=activePreviewJob=resultKey=lastRunNotice='';
+ viewedResult=null;
+ resultEntries=[];
+ compareSelection.clear();
+ previewImportUI?.clear();
+ for(const id of ['preview','previewVideo','resultVideo','resultImage','frozenPreview','deletePreview']){
+  const element=$(id);
+  element.hidden=true;
+  if(element.tagName==='VIDEO')element.pause();
+  element.removeAttribute('src');
+ }
+ for(const id of ['previewContext','elapsed','runDetail','jobList','resultStrip','results'])$(id).replaceChildren();
+ $('placeholder').textContent='Itt jelenik meg a generálás előnézete és a kész alkotás.';
+ $('placeholder').hidden=false;
+ $('runState').textContent='Készen állunk';
+ $('progress').value=0;
+ $('compareResults').disabled=true;
+ syncRunRoundButton();
+ syncQuickRate();
+ previewControlsUI();
+ videoActions.update();
+}
+async function changeCreation(restorePrevious){
+ const group=window.creatorHubMultiModel;
+ if(!restoredDraft||busy||nodeUpdating||active()||group?.hasPendingPlans())return;
+ if(restorePrevious&&!previousCreation)return;
+ const inGroup=!!group?.groupModels();
+ if(inGroup&&!group.closeGroup())return;
+ capture();
+ const outgoing={state,inGroup};
+ const incoming=restorePrevious?previousCreation:null;
+ await act(async()=>{
+  if(incoming){
+   const {tools,backend,motionPresets,studioSetups,modelSamplingProfiles,memoryProfile,ltxLoraStrengths}=state;
+   state={...incoming.state,tools,backend,motionPresets,studioSetups,modelSamplingProfiles,memoryProfile,ltxLoraStrengths};
+  }else{
+   state={...state,workspaceId:crypto.randomUUID(),projectName:'',runId:'',
+    image:{...blank(),freshGroup:true},
+    video:{...blank(),height:576,freshGroup:true},
+    groupPrompts:{},studioPlan:null,studioLayers:null};
+  }
+  previousCreation=outgoing;
+  groupPromptUndo=null;
+  clearCreationPreview();
+  draw();
+  edited();
+  layoutUI?.restore();
+  $('restorePreviousDraft').hidden=false;
+  if(state.runId)await poll();
+ });
+ if(incoming?.inGroup??inGroup)await group?.open({allowCustom:true});
+ $(restorePrevious?'restorePreviousDraft':'newCreation').focus({preventScroll:true});
+}
+$('newCreation').onclick=()=>void changeCreation(false);
+$('restorePreviousDraft').onclick=()=>void changeCreation(true);
+for(const [id,mode]of [['imageMode','image'],['videoMode','video']])$(id).onclick=()=>{const group=window.creatorHubMultiModel;if(group?.groupModels()&&!group.closeGroup())return;switchCreationMode(mode);};
 $('connect').onclick=()=>void act(async()=>{capture();const c=await request('connect',{backend:state.backend});$('connectionState').textContent='Kapcsolódva · '+c.nodes+' node · '+c.running+' futó / '+c.pending+' várakozó feladat.';message('A ComfyUI-háttér elérhető.');await automaticUI?.refresh(true);});
 $('chooseSource').onclick=()=>$('sourceFile').click();$('sourceFile').onchange=()=>{const file=$('sourceFile').files[0];$('sourceFile').value='';void act(()=>loadSource(file));};dropZone('sourceDrop',loadSource);
 /* 0.16 DEV: save target (Hub / ComfyUI list / Save as…), remembered in this browser */try{const t=localStorage.getItem('creatorHub.saveTarget');if(['hub','comfy','custom'].includes(t))$('saveSourceTarget').value=t;}catch{}$('saveSourceTarget').onchange=()=>{try{localStorage.setItem('creatorHub.saveTarget',$('saveSourceTarget').value);}catch{}};let lastSavedWorkflow='';$('saveSourceReveal').onclick=()=>void act(async()=>{if(lastSavedWorkflow)await request('workflow/reveal',{path:lastSavedWorkflow});});$('saveSource').onclick=()=>void act(async()=>{const c=current();if(!c.source||c.automatic)throw Error('Előbb tölts be egy saját workflow-t. Egy kész eredmény workflow-ját az Előzményekben a „⟲ Workflow betöltése” gombbal hozhatod vissza, utána itt menthető.');const target=$('saveSourceTarget').value;if(target==='custom')message('A Windows mentési ablaka megnyílt – ha nem látod, nézd meg a tálcán.');const v=await request('workflow/save-source',{source:c.source.workflow||c.source.prompt,name:c.sourceName||'workflow',target});if(v.cancelled){message('Mentés megszakítva.');return;}lastSavedWorkflow=v.path;$('saveSourceReveal').hidden=false;message(['Workflow mentve:',' '+v.path,...(v.target==='comfy'?[' · ','a ComfyUI Workflows listájában az ArtofTomworks_Hub mappában látod (ha nyitva van, frissítsd a listát).']:[]),...(v.listed?[' · ','a Készlettárban is megjelent.']:[])]);});
@@ -314,29 +430,50 @@ function openCreationPlanAdvice(){
   }
  })).catch(error=>message(error.message,true));
 }
+function videoStepModel(){
+ const c=current(),info=c.info;
+ if(state.mode!=='video'||!info?.samplingFields?.some(field=>field.control==='steps'))return null;
+ return automaticUI?.selectedModel()||{
+  id:info.sourceHash+'|'+info.output,
+  name:info.models?.filter(Boolean).join(' + ')||c.sourceName,
+  family:info.videoFamily==='ltx'?'ltx':'h3'
+ };
+}
+const videoStepShortcut=document.createElement('button');
+videoStepShortcut.type='button';
+videoStepShortcut.textContent='✦ Videós lépésszám ajánlása';
+videoStepShortcut.className='videoStepShortcut';
+videoStepShortcut.hidden=true;
+videoStepShortcut.onclick=()=>{if(!videoStepShortcut.disabled)openVideoStepAdvice();};
+const stepControls=document.createElement('div');
+$('stepsLabel').before(stepControls);
+stepControls.append($('stepsLabel'),videoStepShortcut);
+
 function openVideoStepAdvice(){
  void import('./creative-advice-ui.mjs').then(({openStepAdvice})=>openStepAdvice({request,notify:message,
   getPlan(){
    capture();
-   const c=current(),model=automaticUI?.selectedModel();
-   if(state.mode!=='video'||!model||!c.info?.samplingFields?.some(field=>field.control==='steps'))throw Error('A lépésszám ennél a workflow-nál nem állítható.');
+   const c=current(),model=videoStepModel();
+   if(!model)throw Error('A lépésszám ennél a workflow-nál nem állítható.');
    return {model,steps:Number($('steps').value),source:videoStepSource(),prompt:positivePrompt(c,state.mode),
-    width:c.width,height:c.height,duration:c.duration};
+    width:c.width,height:c.height,duration:c.duration,negative:c.negative,
+    sampling:c.controls.sampling,startImage:!!c.image&&c.useImage!==false,twoStage:!!c.info.twoStage,
+    loras:[...(c.controls.loras||[]),...(c.controls.addedLoras||[])].filter(row=>row.on&&!row.stripRemoved).map(({name,strength})=>({name,strength}))};
   },
-  trial(value,plan){
+  trial:current().automatic?function(value,plan){
    if(busy||active()||state.mode!=='video'||automaticUI?.selectedModel()?.id!==plan.model.id)throw Error('A terv időközben megváltozott.');
    return openModelTrial(plan.model.id,{steps:[plan.steps,value],plan:collectCurrentPlan()});
-  },
+  }:undefined,
   apply(value,plan){
-   if(busy||active()||state.mode!=='video'||automaticUI?.selectedModel()?.id!==plan.model.id)throw Error('A terv időközben megváltozott.');
+   if(busy||active()||videoStepModel()?.id!==plan.model.id)throw Error('A terv időközben megváltozott.');
    $('steps').value=value;
    $('steps').dispatchEvent(new Event('change',{bubbles:true}));
   }
  })).catch(error=>message(error.message,true));
 }
-function collectGroupPlan(prompts){
+function collectGroupPlan(prompts,model){
  capture();
- return buildPlan({...current(),...prompts},state.mode);
+ return buildPlan({...current(),...prompts},state.mode,{group:true,groupFamily:model?.family||''});
 }
 let groupPromptUndo=null;
 const undoGroupPrompt=document.createElement('button');
@@ -351,13 +488,39 @@ function refreshGroupPromptUndo(){
   c.prompt!==snapshot.applied.prompt||c.negative!==snapshot.applied.negative;
 }
 function transferGroupPrompt(mode,applied){
- $('prompt').closest('label').after(undoGroupPrompt);
+ $('positivePromptField').after(undoGroupPrompt);
  capture();
  const c=state[mode];
- groupPromptUndo={mode,applied,previous:{prompt:c.prompt,negative:c.negative}};
+ groupPromptUndo={mode,applied:{prompt:applied.prompt,negative:applied.negative},previous:{prompt:c.prompt,negative:c.negative}};
  Object.assign(c,applied);
  state.mode=mode;
  draw();edited();
+}
+async function continueGroupInSingle(mode,values,modelId){
+ return act(async()=>{
+  transferGroupPrompt(mode,values);
+  if(modelId)await automaticUI.select(modelId,{strict:true});
+  message('A kör beállításai átkerültek az egymodelles Alkotásba. Generálás még nem indult.');
+ });
+}
+async function startVideoFromHistory(entry){
+ const group=window.creatorHubMultiModel;
+ let reopen=false;
+ await act(async()=>{
+  const response=await fetch(entry.url);
+  if(!response.ok)throw Error('A kép nem érhető el.');
+  const blob=await response.blob();
+  if(group?.groupModels()&&state.mode!=='video'){
+   if(!group.closeGroup())return;
+   reopen=true;
+  }
+  document.querySelector('.roundDialog[open]')?.close();
+  switchCreationMode('video');
+  await loadImage(new File([blob],entry.filename,{type:blob.type}));
+  draw();save();
+  message('A kép videókezdőképként betöltve. Válassz videómodellt és promptot; generálás még nem indult.');
+ });
+ if(reopen)await group.open({allowCustom:true});
 }
 undoGroupPrompt.onclick=()=>{
  capture();
@@ -371,11 +534,15 @@ undoGroupPrompt.onclick=()=>{
 /* 0.16 DEV: a terv egy adott módhoz (pl. a Kép fül állapotából, miközben a Videó fül látszik) – a felület mezőinek visszaolvasása nélkül */
 /* 0.16 DEV: 🔊 hangterv – csak hangot is adó modellnél kerül a promptba */function audioCapable(c){if(!c)return false;if(c.automatic?.id){const m=automaticUI?.inventory?.()?.models?.find(x=>x.id===c.automatic.id);return audioCapableFamily(m?.family);}return workflowHasAudio(c.source);}
 function soundExtraFor(c){return c?.soundPlan?.enabled&&audioCapable(c)?soundPlanText(c.soundPlan):'';}
-function positivePrompt(c,mode,prompt=c.prompt){
- return mode==='video'?composeVideoPrompt(prompt,c.motion,soundExtraFor(c)):prompt;
+function positivePrompt(c,mode,prompt=c.prompt,groupFamily){
+ const audio=groupFamily===undefined?soundExtraFor(c):c.soundPlan?.enabled&&audioCapableFamily(groupFamily)?soundPlanText(c.soundPlan):'';
+ return mode==='video'?continuityPrompt(prompt,c.motion,audio,c.continuity,hasActiveVideoStart(c)):prompt;
 }
-window.creatorHubSoundText=()=>state.mode==='video'?soundExtraFor(current()):'';
-function buildPlan(c,mode,{interactive=false}={}){if(c.blockedModel)throw Error(c.blockedModel.reason);if(!c.source)throw Error('Válassz modellt az automatikus alkotáshoz, vagy tölts be saját workflow-t.');if(!c.prompt.trim()){if(interactive)$('prompt').focus();throw Object.assign(Error('Írj pozitív promptot az indításhoz.'),{field:'prompt'});}/* 0.17: automatikus módban a szerver a useImage szerint újraépít – a régi (képes) terv nem követelhet kezdőképet */if(c.info.needsImage&&!c.image&&!c.automatic){if(interactive)$('imageDrop').scrollIntoView({block:'center'});throw Error('Húzz be egy kezdőképet.');}const common={memoryProfile:state.memoryProfile||'auto',h3Acceleration:mode==='video'?(c.h3Acceleration||'standard'):'standard',previewProfile:c.previewProfile||'balanced',projectName:c.projectOverride||state.projectName,backend:state.backend,...(mode==='video'?{sceneOrigin:c.sceneOrigin,sceneIntent:{prompt:c.prompt,motion:c.motion||{enabled:false}}}:{}),prompt:positivePrompt(c,mode),negative:c.negative,width:c.width,height:c.height,duration:c.duration,image:c.useImage===false?'':c.image,controls:c.controls,count:c.count??1,seedMode:c.seedMode||'increment',seedStep:c.seedStep??1};return structuredClone({mode:c.automatic?'automatic':'workflow',video:mode==='video',payload:c.automatic?{...common,...c.automatic,sampling:c.controls.sampling,seed:c.seed,useImage:c.useImage!==false&&!!c.image,...(mode==='image'&&c.character?.enabled&&c.character.image?{character:{image:c.character.image,weight:c.character.weight??0.9}}:{})}:{...common,seed:c.seed,source:c.source,output:c.info.output}});}
+window.creatorHubSoundText=()=>{const c=current(),models=window.creatorHubMultiModel?.groupModels();return state.mode!=='video'?'':models?(c.soundPlan?.enabled&&models.some(model=>audioCapableFamily(model.family))?soundPlanText(c.soundPlan):''):soundExtraFor(c);};
+function buildPlan(c,mode,{interactive=false,group=false,groupFamily}={}){if(mode==='video'&&normalizeContinuity(c.continuity).start){
+ if(!hasActiveVideoStart(c))throw Error(START_IMAGE_REQUIRED);
+ if(!group&&!c.automatic&&!c.info?.needsImage)throw Error('A kezdőkép használatához válassz képből videó workflow-t.');
+}if(c.blockedModel)throw Error(c.blockedModel.reason);if(!c.source&&!group)throw Error('Válassz modellt az automatikus alkotáshoz, vagy tölts be saját workflow-t.');if(!c.prompt.trim()){if(interactive)$('prompt').focus();throw Object.assign(Error('Írj pozitív promptot az indításhoz.'),{field:'prompt'});}/* 0.17: automatikus módban a szerver a useImage szerint újraépít – a régi (képes) terv nem követelhet kezdőképet */if(c.info?.needsImage&&!c.image&&!c.automatic&&!group){if(interactive)$('imageDrop').scrollIntoView({block:'center'});throw Error('Húzz be egy kezdőképet.');}const automatic=group||!!c.automatic;const common={memoryProfile:state.memoryProfile||'auto',h3Acceleration:mode==='video'?(c.h3Acceleration||'standard'):'standard',previewProfile:c.previewProfile||'balanced',projectName:c.projectOverride||state.projectName,backend:state.backend,...(mode==='video'?{sceneOrigin:c.sceneOrigin,sceneIntent:{prompt:c.prompt,motion:c.motion||{enabled:false},continuity:normalizeContinuity(c.continuity)}}:{}),prompt:positivePrompt(c,mode,c.prompt,groupFamily),negative:c.negative,width:c.width,height:c.height,duration:c.duration,image:c.useImage===false?'':c.image,controls:c.controls,count:c.count??1,seedMode:c.seedMode||'increment',seedStep:c.seedStep??1};return structuredClone({mode:automatic?'automatic':'workflow',video:mode==='video',payload:automatic?{...common,...c.automatic,sampling:c.controls.sampling,seed:c.seed,useImage:c.useImage!==false&&!!c.image,...(mode==='image'&&c.character?.enabled&&c.character.image?{character:{image:c.character.image,weight:c.character.weight??0.9}}:{})}:{...common,seed:c.seed,source:c.source,output:c.info.output}});}
 async function prepareCurrent(){const plan=collectCurrentPlan(),c=current();message('Ellenőrzés és előkészítés…');const r=await request(plan.mode==='automatic'?'automatic/prepare':'prepare',plan.payload);displayRun(r);c.prepared=true;c.preparedRunId=r.id;c.preparedTiming={seconds:r.jobs[0].seconds,frames:r.jobs[0].frames,fps:r.jobs[0].fps};bench?.summary();save();message('Előkészítve: '+r.jobs.length+' '+(state.mode==='video'?'videó':'kép')+' · '+c.width+' × '+c.height+(state.mode==='video'?' · tényleges hossz '+r.jobs[0].seconds.toFixed(3)+' mp':'')+'. Még nem indult generálás.'+(r.resourcePolicy?' Memória: '+({low:'Kímélő',high:'Nagy'}[r.resourcePolicy.effective]||'eredeti')+'. '+[...r.resourcePolicy.applied,...r.resourcePolicy.notes].join(' · '):''));}
 $('prepare').onclick=()=>void act(prepareCurrent);
 /* 0.16 DEV: több videó egyszerre → rövid kérdés (kikapcsolható: „Ne kérdezze többet”, visszakapcsolás a ⚙ Beállításokban). */
@@ -386,7 +553,7 @@ function confirmVideoCount(){const c=current(),n=Number(c.count)||1;if(state.mod
   all.type=one.type=cancel.type='button';all.append(Object.assign(document.createElement('span'),{textContent:'Mind'}),' '+n);one.textContent='Csak 1';one.className='primary';cancel.textContent='Mégse';chk.type='checkbox';lab.className='check';lab.append(chk,Object.assign(document.createElement('span'),{textContent:'Ne kérdezze többet'}));row.className='inline';row.append(one,all,cancel);d.append(h,p,row,lab);document.body.append(d);
   let answered=false;const done=v=>{if(answered)return;answered=true;if(chk.checked){try{localStorage.setItem('creatorHub.askVideoCount','off');}catch{}}d.close();d.remove();resolve(v);};
   one.onclick=()=>{c.count=1;if($('count'))$('count').value='1';edited();draw();done(true);};all.onclick=()=>done(true);cancel.onclick=()=>done(false);d.addEventListener('cancel',e=>{e.preventDefault();done(false);});d.showModal();one.focus();});}
-$('start').onclick=()=>void act(async()=>{/* 0.17: előző kör „Több modellel” volt → kérdés */{/* 0.17.1: a „⧉ Több modellel” kapcsoló dönt – bekapcsolva a kijelölt modellekkel indul, kérdés nélkül */const mm=window.creatorHubMultiModel;if(mm?.isOn?.()){setTimeout(()=>void mm.run(),0);return;}}/* 0.16 DEV: eltérés a mentett lépésszámtól/CFG-től → kérdés */if(samplingGuard&&!(await samplingGuard.confirmStart()))return;if(!(await confirmVideoCount()))return;/* 0.16 DEV: ottfelejtett kezdőkép? */const imgChoice=startImageGuard?await startImageGuard.confirm():'with';if(imgChoice==='cancel')return;const skipImage=imgChoice==='without',c0=current();if(skipImage){c0.useImage=false;c0.prepared=false;}try{if(!current().prepared||!run||current().preparedRunId!==run.id)await prepareCurrent();message('Generálás indítása…');const c=current(),reservation={seed:c.seed,seedMode:c.seedMode,seedStep:c.seedStep??1,count:run.jobs.length};displayRun(await request('start',{id:run.id,contextKey:run.contextKey}));if(advanceSeriesSeed(c,reservation))draw();if(!skipImage)startImageGuard?.markUsed();}finally{if(skipImage){c0.useImage=true;c0.prepared=false;}}current().prepared=false;bench?.summary();save();$('monitor').scrollIntoView({behavior:'smooth',block:'start'});});
+$('start').onclick=()=>void act(async()=>{/* 0.17: előző kör „Több modellel” volt → kérdés */{/* 0.17.1: a „⧉ Több modellel” kapcsoló dönt – bekapcsolva a kijelölt modellekkel indul, kérdés nélkül */const mm=window.creatorHubMultiModel;if(mm?.isOn?.()){setTimeout(()=>void mm.run(),0);return;}}/* 0.16 DEV: eltérés a mentett lépésszámtól/CFG-től → kérdés */if(samplingGuard&&!(await samplingGuard.confirmStart()))return;if(!(await confirmVideoCount()))return;/* 0.16 DEV: ottfelejtett kezdőkép? */const anchor=state.mode==='video'&&normalizeContinuity(current().continuity).start;const imgChoice=startImageGuard&&!anchor?await startImageGuard.confirm():'with';if(imgChoice==='cancel')return;const skipImage=imgChoice==='without',c0=current();if(skipImage){c0.useImage=false;c0.prepared=false;}try{if(!current().prepared||!run||current().preparedRunId!==run.id)await prepareCurrent();message('Generálás indítása…');const c=current(),reservation={seed:c.seed,seedMode:c.seedMode,seedStep:c.seedStep??1,count:run.jobs.length};displayRun(await request('start',{id:run.id,contextKey:run.contextKey}));if(advanceSeriesSeed(c,reservation))draw();if(!skipImage)startImageGuard?.markUsed();}finally{if(skipImage){c0.useImage=true;c0.prepared=false;}}current().prepared=false;bench?.summary();save();$('monitor').scrollIntoView({behavior:'smooth',block:'start'});});
 /* 0.17.1: egy leállítás mindenre – a futó kép és a több modelles kör várakozó része is megáll; a hiányzók a „Hiányzók folytatása” gombbal pótolhatók */
 $('stop').onclick=()=>void act(async()=>{let queued=null;try{queued=(await request('generation/stop',{all:true,cancel:true}))?.run||null;}catch{}if(run&&run.jobs?.some(j=>activeStates.includes(j.state)))displayRun(await request('stop',{id:run.id,cancel:true}));else if(queued)displayRun(queued);message(run?.error||'Leállítva. A hiányzó képeket a „Hiányzók folytatása” gombbal pótolhatod.');});
 $('stopAfter').onclick=()=>void act(async()=>{const value=await request('generation/stop',{cancel:false});if(value.run)displayRun(value.run);message('Az aktuális kép vagy videó befejeződik és mentődik. Utána a teljes várakozó sor szünetel.');});
@@ -458,7 +625,14 @@ async function useAsset(item){
  busyUI(true);try{if(!c.automatic)await bench.catalog();const added=await bench.useAsset(item);draw();save();message(added==='parked'?'LoRA hozzáadva „◐ Vár” állapotban: a hozzá illő modelleknél lép életbe (több modelles generáláskor).':'LoRA hozzáadva a generáláshoz.');}finally{busyUI(false);}
  /* 0.17.1: a LoRA kulcsszavai – egy kattintással a prompt végére (enélkül sok LoRA alig hat) */void showLoraTriggers(item);
 }
-const modelsOnly=new URLSearchParams(location.search).has('models');const libraryOnly=new URLSearchParams(location.search).has('library')||modelsOnly;if(!libraryOnly)layoutUI=createWorkspaceUI({$,getState:()=>state,isReady:()=>restoredDraft,save,notify:message,onPoseApply:text=>{if(busy)return;capture();const c=current();if(c.studioApplied&&c.prompt.includes(c.studioApplied))c.prompt=c.prompt.replace(c.studioApplied,'').trim();if(c.studioApplied)c.studioText=c.studioApplied;if(text){c.studioText=text;c.studioApplied=text;c.prompt=[c.prompt,text].filter(Boolean).join('\n\n');}else delete c.studioApplied;edited();draw();},onPoseRemove:()=>{if(busy)return;capture();const c=current();if(c.studioApplied&&c.prompt.includes(c.studioApplied))c.prompt=c.prompt.replace(c.studioApplied,'').trim();delete c.studioApplied;delete c.studioText;edited();draw();}});if(!libraryOnly)motionUI=createMotionUI({$,getState:()=>state,current,capture,edited,save,isBusy:()=>busy,notify:message});if(!libraryOnly)activeModelUI=createActiveModelUI({$,current,inventory:()=>automaticUI?.inventory(),request,onChoose:()=>(layoutUI.open||layoutUI.select)('models')});if(!libraryOnly)bench=createWorkbench({$,current,getState:()=>state,request,act,edited,capture,save,renderLoras,draw,notify:message,onFavorite:favoriteChanged,samplingInfo:()=>{const r=samplingGuard?.summary()||'';showHint();viewMode?.refresh();return r;}});
+const modelsOnly=new URLSearchParams(location.search).has('models');const libraryOnly=new URLSearchParams(location.search).has('library')||modelsOnly;if(!libraryOnly)layoutUI=createWorkspaceUI({$,getState:()=>state,isReady:()=>restoredDraft,save,notify:message,onPoseApply:text=>{if(busy)return;capture();const c=current();if(c.studioApplied&&c.prompt.includes(c.studioApplied))c.prompt=c.prompt.replace(c.studioApplied,'').trim();if(c.studioApplied)c.studioText=c.studioApplied;if(text){c.studioText=text;c.studioApplied=text;c.prompt=[c.prompt,text].filter(Boolean).join('\n\n');}else delete c.studioApplied;edited();draw();},onPoseRemove:()=>{if(busy)return;capture();const c=current();if(c.studioApplied&&c.prompt.includes(c.studioApplied))c.prompt=c.prompt.replace(c.studioApplied,'').trim();delete c.studioApplied;delete c.studioText;edited();draw();}});if(!libraryOnly){
+ continuityUI=createVideoContinuity({
+  getState:()=>state,getPrompt:()=>window.creatorHubMultiModel?.groupPrompt()??$('prompt').value,
+  getSound:()=>window.creatorHubSoundText?.()||'',onChange:edited
+ });
+ $('positivePromptField').after(continuityUI.element);
+}
+if(!libraryOnly)motionUI=createMotionUI({$,getState:()=>state,current,capture,edited,save,getPrompt:()=>window.creatorHubMultiModel?.groupPrompt()??$('prompt').value,getEffectivePrompt:base=>continuityPrompt(base,current().motion,window.creatorHubSoundText?.()||'',current().continuity,hasActiveVideoStart(current())),isBusy:()=>busy,notify:message});if(!libraryOnly)activeModelUI=createActiveModelUI({$,current,inventory:()=>automaticUI?.inventory(),request,onChoose:()=>(layoutUI.open||layoutUI.select)('models')});if(!libraryOnly)bench=createWorkbench({$,current,getState:()=>state,request,act,edited,capture,save,renderLoras,draw,notify:message,onFavorite:favoriteChanged,samplingInfo:()=>{const r=samplingGuard?.summary()||'';showHint();viewMode?.refresh();return r;}});
 $('openLibrary').onclick=()=>{$('library').open=true;};if(libraryOnly){document.body.classList.add('libraryOnly');$('library').open=true;}
 /* 0.16 DEV: 👤 profil menü */void Promise.all([import('./profile-gate.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createProfileMenu({notify:message,translate:i?.translateText||(t=>t)})).catch(e=>console.warn('profiles',e));
 /* 0.16 DEV: 🙈 vészkapcsoló */void Promise.all([import('./privacy-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createPrivacy({translate:i?.translateText||(t=>t)})).catch(e=>console.warn('privacy',e));
@@ -493,18 +667,18 @@ if(!libraryOnly){automaticUI=createAutomaticUI({$,current,state:()=>state,reques
  /* 0.16 DEV: 🔊 hang a videókhoz */void import('./sound-ui.mjs').then(m=>m.createSoundUI({request,notify:message,onDone:()=>void historyUI?.refresh?.()})).catch(e=>console.warn('sound',e));
  /* 0.16 DEV: 📷 kamera / selfie */void Promise.all([import('./camera-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createCamera({$,request,notify:message,translate:i?.translateText||(t=>t),switchMode:mode=>{if(state.mode!==mode)$(mode==='video'?'videoMode':'imageMode')?.click();},loadStart:async f=>{capture();await loadImage(f);draw();save();},applyStyle:({prompt,denoise})=>{capture();const c=current();c.prompt=prompt;$('prompt').value=prompt;const d=$('denoise');if(d&&!d.disabled&&denoise){d.value=String(denoise);d.dispatchEvent(new Event('input',{bubbles:true}));d.dispatchEvent(new Event('change',{bubbles:true}));}edited();draw();save();}})).catch(e=>console.warn('camera',e));
  /* 0.16 DEV: kezdőkép-figyelő */void Promise.all([import('./start-image-guard.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>{startImageGuard=m.createStartImageGuard({$,current,getState:()=>state,translate:i?.translateText||(t=>t)});}).catch(e=>console.warn('start-image-guard',e));
- /* 0.16 DEV: 🔊 hangterv */void Promise.all([import('./sound-plan-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createSoundPlan({$,getState:()=>state,current,edited,save,capable:audioCapable,translate:i?.translateText||(t=>t)})).catch(e=>console.warn('sound-plan',e));
+ /* 0.16 DEV: 🔊 hangterv */void Promise.all([import('./sound-plan-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createSoundPlan({$,getState:()=>state,current,edited,save,capable:c=>window.creatorHubMultiModel?.groupModels()?.some(model=>audioCapableFamily(model.family))??audioCapable(c),translate:i?.translateText||(t=>t)})).catch(e=>console.warn('sound-plan',e));
  /* 0.16 DEV: 🎨 témák */void Promise.all([import('./theme-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createThemes({notify:message,translate:i?.translateText||(t=>t)})).catch(e=>console.warn('theme',e));
  /* 0.16 DEV: 💡 Ötlettár */void Promise.all([import('./ideas-ui.mjs'),import('./i18n-ui.mjs').catch(()=>null)]).then(([m,i])=>m.createIdeas({request,notify:message,translate:i?.translateText||(t=>t),setPrompt:text=>{capture();current().prompt=text;$('prompt').value=text;edited();draw();save();message('Az ötlet a promptba került.');}})).catch(e=>console.warn('ideas',e));
  /* 0.16 DEV: ✦ kiegészítők */void import('./enhancers-ui.mjs').then(m=>m.createEnhancers({$,state:()=>state,current,edited,selectedModel:()=>automaticUI?.selectedModel?.()})).catch(e=>console.warn('enhancers',e));
  /* 0.16 DEV: karakter-hűség */void import('./character-ui.mjs').then(m=>{characterUI=m.createCharacterUI({$,state:()=>state,current,request,edited,notify:message,selectedModel:()=>automaticUI?.selectedModel?.()});}).catch(()=>{});
  sbBtn.onclick=()=>void import('./storyboard-ui.mjs').then(async m=>{sbUI??=m.createStoryboardUI({request,collectPlan:collectCurrentPlan,automatic:automaticUI,state:()=>state,current,notify:message,isBusy:()=>busy,onQueued:()=>{dispatchEvent(new Event('creatorhub:generation-start'));void generationActions?.init?.();},onVideo:(e,{prompt,duration,project,mirror})=>act(async()=>{const response=await fetch(e.url);if(!response.ok)throw Error('A kép nem érhető el.');const blob=await response.blob();capture();state.mode='video';await loadImage(new File([blob],e.filename,{type:blob.type}));const c=current();c.prompt=prompt;if(Number.isFinite(duration))c.duration=duration;if(project)c.projectOverride=String(project).slice(0,160);if(mirror)await transformStartImage('flipX');draw();save();message(['A storyboard kulcsképe videó-kezdőképként betöltve, a jelenet szövegével.',' ','Válassz videómodellt; generálás még nem indult.']);})});await sbUI.open();}).catch(e=>message(e.message,true));}
-/* 0.16 DEV: ✦ Mi vált be? */import('./taste-ui.mjs').then(m=>m.installTaste({request,current,models:()=>automaticUI?.models?.()||[],selectModel:id=>{const sel=$('automaticModel');if(!sel)return;sel.value=id;sel.dispatchEvent(new Event('change'));}})).catch(e=>console.warn('taste',e));}import('./series-ui.mjs').then(m=>m.createSeriesUI({$,request,notify:message,getRun:()=>run,onQueue:setStuck,onVideoReview:label=>void import('./ai-review-ui.mjs').then(m=>m.openReview({request,label,notify:message,video:true})).catch(error=>message(error.message,true)),onFinished:(label,runIds)=>void showSeriesResults(label,runIds),onCompareVideos:label=>void act(async()=>{const h=await request('history?'+new URLSearchParams({project:label,mode:'video',page:'1'}));const ids=(h.items||[]).slice(0,4).map(e=>e.id);if(ids.length<2)throw Error('Az összehasonlításhoz legalább két kész videó kell.');await historyCompare.open(ids);}),onResults:label=>{const q=$('historySearch');if(q){q.value=label;q.dispatchEvent(new Event('input',{bubbles:true}));q.dispatchEvent(new Event('change',{bubbles:true}));}document.querySelector('[data-pane="history"],#tab-history')?.click?.();$('history')?.scrollIntoView({block:'start'});},onGrid:label=>void import('./grid-ui.mjs').then(m=>m.openGrid({query:new URLSearchParams({project:label}).toString(),title:label,request,notify:message})).catch(e=>message(e.message,true)),onReview:label=>void import('./ai-review-ui.mjs').then(m=>m.openReview({request,label,notify:message})).catch(e=>message(e.message,true))})).catch(e=>console.warn('series',e));import('./multi-model-ui.mjs').then(m=>m.createMultiModelUI({$,current,state:()=>state,request,automatic:automaticUI,collectPlan:collectGroupPlan,saveDraft:save,onTransfer:transferGroupPrompt,onStepTrial:openModelTrial,notify:message,isBusy:()=>busy,loraBlock:({prompt,prompts,requestedSize,onTrigger})=>import('./multi-lora-ui.mjs').then(x=>x.createLoraBlock({current,activeFamily:()=>bench?.selectedFamily(),edited,render:renderLoras,isBusy:()=>busy,translate:translateText,inventory:()=>automaticUI?.loras?.()||[],suggest:(family,after,models)=>openLoraSuggestFor(family,after,{prompt,prompts,requestedSize,onTrigger,models})})),startImageGuard:()=>startImageGuard,onQueued:()=>{dispatchEvent(new Event('creatorhub:generation-start'));void generationActions?.init?.();}})).catch(e=>console.warn('multi-model',e));;recipeUI=createRecipeUI({$,current,state:()=>state,replaceState:raw=>{state=raw;draw();save();},request,automatic:()=>automaticUI,act,capture,edited,draw,save,notify:message,active});}
+/* 0.16 DEV: ✦ Mi vált be? */import('./taste-ui.mjs').then(m=>m.installTaste({request,current,models:()=>automaticUI?.models?.()||[],selectModel:id=>{const sel=$('automaticModel');if(!sel)return;sel.value=id;sel.dispatchEvent(new Event('change'));}})).catch(e=>console.warn('taste',e));}import('./series-ui.mjs').then(m=>m.createSeriesUI({$,request,notify:message,getRun:()=>run,onQueue:setStuck,onVideoReview:label=>void import('./ai-review-ui.mjs').then(m=>m.openReview({request,label,notify:message,video:true})).catch(error=>message(error.message,true)),onCompareVideos:label=>void act(async()=>{const h=await request('history?'+new URLSearchParams({project:label,mode:'video',page:'1'}));const ids=(h.items||[]).slice(0,4).map(e=>e.id);if(ids.length<2)throw Error('Az összehasonlításhoz legalább két kész videó kell.');await historyCompare.open(ids);}),onResults:label=>{const q=$('historySearch');if(q){q.value=label;q.dispatchEvent(new Event('input',{bubbles:true}));q.dispatchEvent(new Event('change',{bubbles:true}));}document.querySelector('[data-pane="history"],#tab-history')?.click?.();$('history')?.scrollIntoView({block:'start'});},onGrid:label=>void import('./grid-ui.mjs').then(m=>m.openGrid({query:new URLSearchParams({project:label}).toString(),title:label,request,notify:message})).catch(e=>message(e.message,true)),onReview:label=>void import('./ai-review-ui.mjs').then(m=>m.openReview({request,label,notify:message})).catch(e=>message(e.message,true))})).catch(e=>console.warn('series',e));import('./multi-model-ui.mjs').then(m=>m.createMultiModelUI({$,current,state:()=>state,request,automatic:automaticUI,collectPlan:collectGroupPlan,saveDraft:save,openPrompt:target=>studioUI?.openPrompt(target),readSinglePrompts:()=>({prompt:$('prompt').value,negative:$('negative').value}),loadGroupResults:async id=>(await loadRound('',id)).items,groupThumbnail:(entry,items)=>historyUI.thumb(entry,items),showGroupRound:async id=>{const round=await loadRound('',id);if(round.items.length)openRound(round.items[0].project,round);},onTransfer:transferGroupPrompt,onContinueSingle:continueGroupInSingle,onSwitchMode:switchCreationMode,onStepTrial:openModelTrial,notify:message,isBusy:()=>busy,loraBlock:({prompt,prompts,requestedSize,onTrigger})=>import('./multi-lora-ui.mjs').then(x=>x.createLoraBlock({current,activeFamily:()=>bench?.selectedFamily(),edited,render:renderLoras,isBusy:()=>busy,translate:translateText,inventory:()=>automaticUI?.loras?.()||[],openPicker:(family,select)=>libraryUI.openLoraPicker(family,select),suggest:(family,after,models)=>openLoraSuggestFor(family,after,{prompt,prompts,requestedSize,onTrigger,models})})),startImageGuard:()=>startImageGuard,onQueued:()=>{dispatchEvent(new Event('creatorhub:generation-start'));void generationActions?.init?.();}})).catch(e=>console.warn('multi-model',e));;recipeUI=createRecipeUI({$,current,state:()=>state,replaceState:raw=>{state=raw;draw();save();},request,automatic:()=>automaticUI,act,capture,edited,draw,save,notify:message,active});}
 if(!libraryOnly)$('copyPositive').onclick=()=>void act(async()=>{capture();await navigator.clipboard.writeText(positivePrompt(current(),state.mode));message('A teljes pozitív prompt másolva.');});
 if(!libraryOnly)seedUI=createSeedUI({$,current,capture,edited,draw,getRun:()=>run,getViewed:()=>viewedResult,notify:message});
 if(modelsOnly){document.body.classList.add('modelsOnly');$('openLibrary').href='/?library=1';$('openLibrary').target='_blank';$('openLibrary').rel='noopener';$('openLibrary').onclick=null;modelBrowserUI=createModelBrowserUI({$,request,notify:message});await modelBrowserUI.init();}
 if(!modelsOnly)libraryUI=createLibraryUI({$,request,useAsset,notify:message,getActiveAsset:()=>activeModelSummary(current(),automaticUI?.inventory()).name,onFavorite:favoriteChanged,onAssetsChanged:async result=>{const norm=s=>String(s).replaceAll('\\','/').toLowerCase(),match=(file,name)=>norm(file).endsWith('/'+norm(name));for(const mode of ['image','video']){const c=state[mode];for(const item of result.done){const file=item.original||item.path;if(result.mode==='restore'){if(c.blockedModel?.deleted&&norm(c.blockedModel.path)===norm(file))delete c.blockedModel;}else{if(c.info?.models?.some(name=>match(file,name)))c.blockedModel={id:c.automatic?.id||'',name:item.name,path:file,deleted:true,reason:'A kiválasztott modellfájlt eltávolítottad. Válassz másik modellt, vagy állítsd vissza a Hub-lomtárból.'};for(const row of [...(c.controls.loras||[]),...(c.controls.addedLoras||[])])if(match(file,row.name))row.on=false;}}c.prepared=false;}automaticUI?.assetsChanged(result);edited();draw();const engine=await request('engine/status');if(engine.state==='ready')try{await automaticUI?.refresh(true);}catch{}save();},getContext:()=>({family:bench?.selectedFamily(),ready:!!current().source&&!current().blockedModel&&!busy,reason:busy?'Egy beállítás frissítése még folyamatban van.':current().blockedModel?.reason,allowUnknown:!!current().controls.allowUnknownLoras,loras:current().catalog?.loras,rows:[...(current().controls.loras||[]),...(current().controls.addedLoras||[])]})});void libraryUI?.init();
-if(!libraryOnly){engineUI=createEngineUI({$,request,notify:message,isBusy:()=>nodeUpdating||busy||active(),adopt:backend=>{if(state.backend!==backend){state.backend=backend;$('backend').value=backend;delete state.image.catalog;delete state.video.catalog;state.image.prepared=false;state.video.prepared=false;updateComfy();if(restoredDraft)save();}}});await engineUI.init();try{const {createUpdatesUI}=await import('./updates-ui.mjs');updatesUI=createUpdatesUI({request});updatesUI.init();}catch{message('A háttér frissítése szükséges; a Ctrl+F5 önmagában nem indítja újra.',true);}historyUI=createHistoryUI({$,request,notify:message,backend:()=>state.backend,onFinish:(ids,tab,extra)=>finishUI.open(ids,tab,extra),onCompare:ids=>historyCompare.open(ids),onChange:async()=>{await poll();},onImageDrop:file=>void act(()=>previewImportUI.load(file)),onReuse:e=>void act(()=>previewImportUI.inspectEntry(e)),onTransform:(e,kind)=>transformHistoryImage(e,kind),onSaveWorkflow:(e,target)=>void act(async()=>{const v=await request('history/workflow',{id:e.id});if(target==='custom')message('A Windows mentési ablaka megnyílt – ha nem látod, nézd meg a tálcán.');const r=await request('workflow/save-source',{source:v.source,name:v.name.replace(/^Előzmény · /,''),target});if(r.cancelled){message('Mentés megszakítva.');return;}lastSavedWorkflow=r.path;$('saveSourceReveal').hidden=false;message('Workflow mentve: '+r.path+(r.target==='comfy'?' · a ComfyUI Workflows listájában az ArtofTomworks_Hub mappában látod (ha nyitva van, frissítsd a listát).':'')+(r.listed?' · a Készlettárban is megjelent.':''));}),onLoadWorkflow:e=>void act(async()=>{const v=await request('history/workflow',{id:e.id});await inspect(v.source,v.name);if(v.seed!==null&&v.seed!==undefined&&v.seed!==''){const c=current();c.seed=Number(v.seed);c.seedMode='fixed';}if(v.duration&&(v.mode==='video'||state.mode==='video')){current().duration=Number(v.duration);}let image=false;if(v.hasStartImage){try{const r=await fetch('/api/run/start-image?'+new URLSearchParams({id:v.runId,shot:v.shotId}));if(r.ok){const b=await r.blob();const type=['image/png','image/jpeg','image/webp'].includes(b.type)?b.type:'image/png';await loadImage(new File([b],'kezdokep.png',{type}));image=true;}}catch{}}edited();draw();message(['Workflow betöltve az eredményből:',' '+v.name+(v.seed!=null?' · seed '+v.seed:''),...(v.seed!=null?[' ','(rögzítve)']:[]),...(v.duration&&(v.mode==='video'||state.mode==='video')?[' · ',v.duration+' mp']:[]),...(image?[' · ','a kezdőkép is.']:['.']),' ','Módosíthatsz, majd generálhatsz.']);}),onInit:e=>void act(()=>previewImportUI.useEntry(e)),onEdit:e=>void imageEditor.open(e),onLoop:e=>window.open('/loop-lab?history='+encodeURIComponent(e.id),'_blank'),onVideo:e=>void act(async()=>{const response=await fetch(e.url);if(!response.ok)throw Error('A kép nem érhető el.');const blob=await response.blob();capture();state.mode='video';await loadImage(new File([blob],e.filename,{type:blob.type}));draw();save();message('A kép videókezdőképként betöltve. Válassz videómodellt és promptot; generálás még nem indult.');}),onSettings:()=>{if(!active()){state.image.prepared=false;state.video.prepared=false;edited();}}});previewImportUI=createPreviewImport({$,request,act,applyRecipe:data=>recipeUI.applyFrom(data),useInit:loadImage,onOpen:e=>historyUI.show(e),notify:message,getBackend:()=>state.backend});void historyUI.refresh();draw();tools();try{const draft=await request('draft');if(draft.schema)await restore(draft);}catch(e){message('A mentett munkát nem sikerült teljesen visszatölteni: '+e.message,true);}restoredDraft=true;layoutUI?.restore();setupUI=createSetupUI({$,getState:()=>state,current,capture,save,persist:async()=>{clearTimeout(saveTimer);await request('draft',state);},notify:message,isBusy:()=>busy,apply:async(snapshot,options)=>{if(busy)throw Error('Egy beállítás frissítése még folyamatban van.');busyUI(true);const old=structuredClone(state),mode=options.mode||state.mode;try{const next=mergeParameters(state[mode],snapshot,options),requiredLoras=structuredClone([...(next.controls?.loras||[]),...(next.controls?.addedLoras||[])].filter(r=>r.on&&!r.stripRemoved));state[mode]=next;state.mode=mode;if(next.automatic){await automaticUI.refresh(true);const selected=automaticUI.inventory()?.models.find(m=>m.id===next.automatic.id);if(!selected||selected.status!=='ready')throw Error(selected?.reason||'A mentett modell most nem érhető el.');for(const row of requiredLoras){const eligibility=loraEligibility(next,row,selected.family);if(!eligibility.enabled)throw Error('A recept nem alkalmazható: '+row.name+' — '+eligibility.reason);}}else if(next.source){next.catalog=await request('catalog',{backend:state.backend,source:next.source,output:next.info?.output,refresh:true});}draw();edited();save();}catch(e){state=old;draw();throw e;}finally{busyUI(false);}}});setupUI.baseline();trialUI=createTrialUI({$,current,getState:()=>state,getPlan:collectCurrentPlan,request,act,notify:message,isBusy:()=>busy,models:()=>activeModelSummary(current(),automaticUI?.inventory()).names});trialUI.changed();generationActions=createGenerationActions({$,request,getPlan:collectCurrentPlan,act,notify:message,onEnqueued:(input,extra)=>{if(['preview','continuous'].includes(extra.kind))return;const c=state[input.video?'video':'image'];if(advanceSeriesSeed(c,input.payload)){if(c===current())draw();save();}},onRun:r=>{displayRun(r);save();},onCurrent:async id=>{if(id!==state.runId){state.runId=id;runViewVersion++;await poll();save();}busyUI(busy);},isBusy:()=>nodeUpdating||busy,getRun:()=>run,getViewVersion:()=>runViewVersion});await generationActions.init();historyCompare=createHistoryCompare({$,request,notify:message,onRestore:entry=>void act(async()=>{
+if(!libraryOnly){engineUI=createEngineUI({$,request,notify:message,isBusy:()=>nodeUpdating||busy||active(),adopt:backend=>{if(state.backend!==backend){state.backend=backend;$('backend').value=backend;delete state.image.catalog;delete state.video.catalog;state.image.prepared=false;state.video.prepared=false;updateComfy();if(restoredDraft)save();}}});await engineUI.init();try{const {createUpdatesUI}=await import('./updates-ui.mjs');updatesUI=createUpdatesUI({request});updatesUI.init();}catch{message('A háttér frissítése szükséges; a Ctrl+F5 önmagában nem indítja újra.',true);}historyUI=createHistoryUI({$,request,onRound:entry=>void showHistoryRound(entry).catch(error=>message(error.message,true)),notify:message,backend:()=>state.backend,onFinish:(ids,tab,extra)=>finishUI.open(ids,tab,extra),onCompare:ids=>historyCompare.open(ids),onChange:async()=>{await poll();},onImageDrop:file=>void act(()=>previewImportUI.load(file)),onReuse:e=>void act(()=>previewImportUI.inspectEntry(e)),onTransform:(e,kind)=>transformHistoryImage(e,kind),onSaveWorkflow:(e,target)=>void act(async()=>{const v=await request('history/workflow',{id:e.id});if(target==='custom')message('A Windows mentési ablaka megnyílt – ha nem látod, nézd meg a tálcán.');const r=await request('workflow/save-source',{source:v.source,name:v.name.replace(/^Előzmény · /,''),target});if(r.cancelled){message('Mentés megszakítva.');return;}lastSavedWorkflow=r.path;$('saveSourceReveal').hidden=false;message('Workflow mentve: '+r.path+(r.target==='comfy'?' · a ComfyUI Workflows listájában az ArtofTomworks_Hub mappában látod (ha nyitva van, frissítsd a listát).':'')+(r.listed?' · a Készlettárban is megjelent.':''));}),onLoadWorkflow:e=>void act(async()=>{const v=await request('history/workflow',{id:e.id});await inspect(v.source,v.name);if(v.seed!==null&&v.seed!==undefined&&v.seed!==''){const c=current();c.seed=Number(v.seed);c.seedMode='fixed';}if(v.duration&&(v.mode==='video'||state.mode==='video')){current().duration=Number(v.duration);}let image=false;if(v.hasStartImage){try{const r=await fetch('/api/run/start-image?'+new URLSearchParams({id:v.runId,shot:v.shotId}));if(r.ok){const b=await r.blob();const type=['image/png','image/jpeg','image/webp'].includes(b.type)?b.type:'image/png';await loadImage(new File([b],'kezdokep.png',{type}));image=true;}}catch{}}edited();draw();message(['Workflow betöltve az eredményből:',' '+v.name+(v.seed!=null?' · seed '+v.seed:''),...(v.seed!=null?[' ','(rögzítve)']:[]),...(v.duration&&(v.mode==='video'||state.mode==='video')?[' · ',v.duration+' mp']:[]),...(image?[' · ','a kezdőkép is.']:['.']),' ','Módosíthatsz, majd generálhatsz.']);}),onInit:e=>void act(()=>previewImportUI.useEntry(e)),onEdit:e=>void imageEditor.open(e),onLoop:e=>window.open('/loop-lab?history='+encodeURIComponent(e.id),'_blank'),onVideo:e=>void startVideoFromHistory(e),onSettings:()=>{if(!active()){state.image.prepared=false;state.video.prepared=false;edited();}}});previewImportUI=createPreviewImport({$,request,act,applyRecipe:data=>recipeUI.applyFrom(data),useInit:loadImage,onOpen:e=>historyUI.show(e),notify:message,getBackend:()=>state.backend});void historyUI.refresh();draw();tools();try{const draft=await request('draft');if(draft.schema)await restore(draft);}catch(e){message('A mentett munkát nem sikerült teljesen visszatölteni: '+e.message,true);}restoredDraft=true;layoutUI?.restore();setupUI=createSetupUI({$,getState:()=>state,current,capture,save,persist:async()=>{clearTimeout(saveTimer);await request('draft',state);},notify:message,isBusy:()=>busy,apply:async(snapshot,options)=>{if(busy)throw Error('Egy beállítás frissítése még folyamatban van.');busyUI(true);const old=structuredClone(state),mode=options.mode||state.mode;try{const next=mergeParameters(state[mode],snapshot,options),requiredLoras=structuredClone([...(next.controls?.loras||[]),...(next.controls?.addedLoras||[])].filter(r=>r.on&&!r.stripRemoved));state[mode]=next;state.mode=mode;if(next.automatic){await automaticUI.refresh(true);const selected=automaticUI.inventory()?.models.find(m=>m.id===next.automatic.id);if(!selected||selected.status!=='ready')throw Error(selected?.reason||'A mentett modell most nem érhető el.');for(const row of requiredLoras){const eligibility=loraEligibility(next,row,selected.family);if(!eligibility.enabled)throw Error('A recept nem alkalmazható: '+row.name+' — '+eligibility.reason);}}else if(next.source){next.catalog=await request('catalog',{backend:state.backend,source:next.source,output:next.info?.output,refresh:true});}draw();edited();save();}catch(e){state=old;draw();throw e;}finally{busyUI(false);}}});setupUI.baseline();trialUI=createTrialUI({$,current,getState:()=>state,getPlan:collectCurrentPlan,request,act,notify:message,isBusy:()=>busy,models:()=>activeModelSummary(current(),automaticUI?.inventory()).names});trialUI.changed();generationActions=createGenerationActions({$,request,getPlan:collectCurrentPlan,act,notify:message,onEnqueued:(input,extra)=>{if(['preview','continuous'].includes(extra.kind))return;const c=state[input.video?'video':'image'];if(advanceSeriesSeed(c,input.payload)){if(c===current())draw();save();}},onRun:r=>{displayRun(r);save();},onCurrent:async id=>{if(id!==state.runId){state.runId=id;runViewVersion++;await poll();save();}busyUI(busy);},isBusy:()=>nodeUpdating||busy,getRun:()=>run,getViewVersion:()=>runViewVersion});await generationActions.init();historyCompare=createHistoryCompare({$,request,notify:message,onRestore:entry=>void act(async()=>{
  await previewImportUI.restoreEntry(entry);layoutUI?.returnToCreation();
-}),ensureBackend:()=>engineUI.ensure(),onFinish:(ids,tab,extra)=>void act(()=>finishUI.open(ids,tab,extra))});finishUI=createFinishUI({$,request,getState:()=>state,onQueued:r=>{if(r&&!active()){displayRun(r);save();}},ensureBackend:()=>engineUI.ensure(),onCompare:ids=>historyCompare.open(ids),onChange:()=>historyUI.refresh(),notify:message});$('compareResults').onclick=()=>void act(()=>historyCompare.open(resultEntries.filter(e=>compareSelection.has(e.key)).map(e=>resultHistoryEntry(e).id)));resourceUI=createResourceUI({$,getState:()=>state,current,request,edited,draw,notify:message,isBusy:()=>busy,getRun:()=>run});void automaticUI.refresh().then(()=>{bench?.summary();showHint();}).catch(e=>{$('automaticStatus').textContent=e.message;});studioUI=createStudioUI({$,request,openFinish:()=>{layoutUI.select('history');message('Az Előzményekben jelöld ki a kész videókat, majd kattints az Utómunka gombra. A megjelenített videó alatt közvetlenül is eléred.');},getState:()=>state,getRun:()=>run,openMotion:()=>{if(busy)throw Error('Várd meg a beállítás frissítését.');capture();state.mode='video';draw();if(document.body.classList.contains('assetBrowserExpanded'))$('maximizeToolDock').click();if(document.body.classList.contains('mobilePreview'))$('monitor').querySelector('.mobileViewToggle')?.click();save();$('motionPanel').scrollIntoView({block:'nearest'});$('motionCamera').focus();},ensureBackend:()=>engineUI.ensure(),selectTab:id=>layoutUI.select(id),capture,setPrompt:text=>{capture();current().prompt=text;edited();draw();message('A kiválasztott prompt alkalmazva.');},notify:message,loadWorkflow:async(raw,name)=>{const blob=new Blob([JSON.stringify(raw,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}});await studioUI.init();await poll();pollTimer=setInterval(()=>void poll(),1400);}window.addEventListener('pagehide',()=>{clearInterval(pollTimer);finishUI?.destroy();historyCompare?.destroy();resourceUI?.destroy();motionUI?.destroy();videoActions?.destroy();sceneUI?.destroy();trialUI?.destroy();setupUI?.destroy();seedUI?.destroy();activeModelUI?.destroy();studioUI?.destroy();generationActions?.destroy();previewImportUI?.destroy();libraryUI?.destroy();historyUI?.destroy();engineUI?.destroy();modelBrowserUI?.destroy();layoutUI?.destroy();});document.body.dataset.ready='true';
+}),ensureBackend:()=>engineUI.ensure(),onFinish:(ids,tab,extra)=>void act(()=>finishUI.open(ids,tab,extra))});finishUI=createFinishUI({$,request,getState:()=>state,onQueued:r=>{if(r&&!active()){displayRun(r);save();}},ensureBackend:()=>engineUI.ensure(),onCompare:ids=>historyCompare.open(ids),onChange:()=>historyUI.refresh(),notify:message});$('compareResults').onclick=()=>void act(()=>historyCompare.open(resultEntries.filter(e=>compareSelection.has(e.key)).map(e=>resultHistoryEntry(e).id)));resourceUI=createResourceUI({$,getState:()=>state,current,request,edited,draw,notify:message,isBusy:()=>busy,getRun:()=>run});void automaticUI.refresh().then(()=>{bench?.summary();showHint();}).catch(e=>{$('automaticStatus').textContent=e.message;});studioUI=createStudioUI({$,request,getPromptModel:mode=>activeModelSummary(state[mode],automaticUI?.inventory()),openFinish:()=>{layoutUI.select('history');message('Az Előzményekben jelöld ki a kész videókat, majd kattints az Utómunka gombra. A megjelenített videó alatt közvetlenül is eléred.');},getState:()=>state,getRun:()=>run,openMotion:()=>{if(busy)throw Error('Várd meg a beállítás frissítését.');capture();state.mode='video';draw();if(document.body.classList.contains('assetBrowserExpanded'))$('maximizeToolDock').click();if(document.body.classList.contains('mobilePreview'))$('monitor').querySelector('.mobileViewToggle')?.click();save();$('motionPanel').scrollIntoView({block:'nearest'});$('motionCamera').focus();},ensureBackend:()=>engineUI.ensure(),selectTab:id=>layoutUI.select(id),capture,setPrompt:text=>{capture();current().prompt=text;edited();draw();message('A kiválasztott prompt alkalmazva.');},notify:message,loadWorkflow:async(raw,name)=>{const blob=new Blob([JSON.stringify(raw,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}});await studioUI.init();await poll();pollTimer=setInterval(()=>void poll(),1400);}window.addEventListener('pagehide',()=>{clearInterval(pollTimer);finishUI?.destroy();historyCompare?.destroy();resourceUI?.destroy();motionUI?.destroy();videoActions?.destroy();sceneUI?.destroy();trialUI?.destroy();setupUI?.destroy();seedUI?.destroy();activeModelUI?.destroy();studioUI?.destroy();generationActions?.destroy();previewImportUI?.destroy();libraryUI?.destroy();historyUI?.destroy();engineUI?.destroy();modelBrowserUI?.destroy();layoutUI?.destroy();});document.body.dataset.ready='true';
 if(!libraryOnly)import('./quick-rate-ui.mjs').then(m=>{quickRate=m.createQuickRate({request,notify:message,onTrash:async e=>{if(await historyUI.remove({id:e.id,filename:e.filename}))quickRate.hide();}});$('previewContext').after(quickRate.element);syncQuickRate();}).catch(err=>console.warn('quick-rate',err));
