@@ -17,3 +17,5 @@
 .groupModelPromptField{margin-block:8px}.groupModelPromptField textarea{width:100%}
 
 .groupLoraPicker{width:min(1120px,94vw);max-height:88vh;overflow:auto}.groupLoraPicker .libraryItems{max-height:62vh;overflow:auto}
+.commandCategories{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.commandCategories button[aria-pressed="true"]{border-color:var(--accent,#e6ad67);box-shadow:inset 0 -2px var(--accent,#e6ad67);font-weight:700}

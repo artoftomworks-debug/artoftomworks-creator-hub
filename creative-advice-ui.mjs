@@ -5,6 +5,7 @@ import {stepAdviceChoices,SAMPLING_SOURCE_TEXT,automaticSamplingDefaults} from '
 import {explicitAspect,presetLabel,sizeAdviceChoices} from './settings.mjs';
 import {imageSize} from './preflight-ui.mjs';
 import {openOnlineLoras} from './lora-suggest-ui.mjs';
+import {getLanguage} from './i18n-ui.mjs';
 
 function element(tag,text){
  const node=document.createElement(tag);
@@ -12,16 +13,16 @@ function element(tag,text){
  return node;
 }
 
-export function openCreativeAdvice({title,task,apply,applyText,applySize,trySteps,onlineLoras,applyLabel='Darab modellenként',promptLabel,request,notify}){
- const model=advisorModel();
- if(!model){notify('Válassz helyi modellt a MI-segítőben.',true);return;}
+export function openCreativeAdvice({title,task,apply,applyText,applySize,applySuggestion,trySteps,onlineLoras,applyLabel='Darab modellenként',promptLabel,placeholder='',autoRun=false,model:modelOverride,intro,request,notify}){
+ const model=modelOverride||advisorModel();
+ if(!model){notify(modelOverride===''?'Adj meg felhős modellt az MI-segítőben.':'Válassz helyi modellt a MI-segítőben.',true);return;}
  const dialog=element('dialog');
  dialog.className='generationDialog creativeAdviceDialog';
  const header=element('div');header.className='sectionTitle';
  const close=element('button','Bezárás');close.type='button';
  close.onclick=()=>dialog.close();
  header.append(element('h2',title),close);
- const input=element('input');input.maxLength=500;
+ const input=element('input');input.maxLength=500;if(placeholder)input.placeholder=placeholder;input.onkeydown=e=>{if(e.key==='Enter'&&!run.disabled){e.preventDefault();run.click();}};
  const question=element('label',promptLabel);
  question.append(input);
  const run=element('button','Javaslat készítése');run.type='button';
@@ -29,6 +30,7 @@ export function openCreativeAdvice({title,task,apply,applyText,applySize,tryStep
  const output=element('textarea');output.rows=7;output.hidden=true;
  const extra=element('div');
  dialog.append(header,guideButton(title,[{...guides.advice[0],target:()=>input.isConnected?input:run},{...guides.advice[1],target:()=>output}]));
+ if(intro)dialog.append(intro);
  if(promptLabel)dialog.append(question);
  dialog.append(run);
  if(onlineLoras){
@@ -46,7 +48,7 @@ export function openCreativeAdvice({title,task,apply,applyText,applySize,tryStep
   try{
    const result=await task(model,input.value.trim());
    if(!dialog.open)return;
-   output.value=result.text;output.hidden=false;status.textContent='';
+   output.value=result.text;output.hidden=!result.text;status.textContent='';
    for(const row of result.entries||[]){
     const link=element('a',row.label);link.href=row.url;link.target='_blank';link.rel='noopener';
     const line=element('p');line.append(link);extra.append(line);
@@ -77,6 +79,23 @@ export function openCreativeAdvice({title,task,apply,applyText,applySize,tryStep
      extra.append(markNew(trial,"video-step-trial"));
     }
    }
+   /* Creator Hub 2026-12-02: konkrét javaslatok indoklással – egyenként vagy együtt alkalmazhatók; magától semmi nem változik */
+   if(applySuggestion&&result.suggestions?.length){
+    const list=element('div');list.className='adviceSuggestions';const rows=[];
+    for(const item of result.suggestions){
+     const row=element('div');row.className='adviceSuggestion';const take=element('button','Alkalmaz');take.type='button';
+     const what=element('strong',item.label);const why=element('span',item.why||'');
+     const done=()=>{take.disabled=true;take.textContent='✓ Alkalmazva';updateRest();};
+     take.onclick=()=>{try{applySuggestion(item);done();status.textContent='';}catch(error){status.textContent=error.message;}};
+     row.append(what,why,take);rows.push({item,take,done});list.append(row);
+    }
+    /* 2026-12-02: amit nem alkalmazol, az marad – „A többi alkalmazása (n)” csak a maradékra vonatkozik, a „Kész – a többit kihagyom” pedig bezár, és semmit nem állít át */
+    const all=element('button','Mind alkalmazása');all.type='button';all.hidden=rows.length<2;all.onclick=()=>{for(const r of rows){if(r.take.disabled)continue;try{applySuggestion(r.item);r.done();}catch(error){status.textContent=error.message;}}};
+    const finish=element('button','Kész – a többit kihagyom');finish.type='button';finish.onclick=()=>dialog.close();
+    function updateRest(){const left=rows.filter(r=>!r.take.disabled).length,used=rows.length-left;all.hidden=rows.length<2||!left;all.textContent=used?'A többi alkalmazása ('+left+')':'Mind alkalmazása';finish.textContent=left?'Kész – a többit kihagyom':'Kész';}
+    const actions=element('div');actions.className='adviceSuggestionActions';actions.style.cssText='display:flex;flex-wrap:wrap;gap:8px;margin-top:6px';actions.append(all,finish);list.append(actions);updateRest();
+    extra.append(element('strong','Javasolt beállítások'),list);
+   }else if(applySuggestion&&!result.suggestions?.length)extra.append(element('small','Nincs javasolt változtatás – a mostani beállítás megfelel a leírt célnak.'));
    if(result.summary)extra.append(element('p',result.summary));
    if(applySize&&result.size){
     const take=element('button','Méret átvétele');take.type='button';
@@ -114,6 +133,7 @@ export function openCreativeAdvice({title,task,apply,applyText,applySize,tryStep
   }catch(error){if(dialog.open)status.textContent=error.message;}
   finally{run.disabled=false;}
  };
+ if(autoRun)queueMicrotask(()=>run.click());else input.focus();
  return dialog;
 }
 
@@ -164,4 +184,33 @@ export function openSizeAdvice({request,notify,prompt,mode,current,families,imag
     (differs?' · A kezdőkép eltérő aránya miatt levágás lehet.':'')};
   }
  });
+}
+
+/* Creator Hub 2026-12-02: közös MI-javaslat bármely felülethez (CineDirector, később Scene DNA és a többi).
+   describe() → {settings, help, actions:[{id,label,current,choices:[{value,label}]}]}; apply(id,value) állítja át a mezőt.
+   A szerver csak a megengedett mezőt és értéket adja vissza; a felület magától semmit nem változtat. */
+/* a felület nyelvén válaszol – ugyanúgy, mint a MI-segítő (assistant-ui.mjs noteLanguage): az angol nyelvnév az Intl-ből, nincs saját nyelvlista */
+const answerLanguage=()=>{try{return new Intl.DisplayNames(['en'],{type:'language'}).of(String(getLanguage?.()||'HU').toLowerCase())||'Hungarian';}catch{return 'Hungarian';}};
+export function panelSuggestionLabels(suggestions,actions){
+ return (suggestions||[]).map(s=>{const a=actions.find(x=>x.id===s.action),c=a?.choices.find(o=>o.value===s.value);return a&&c?{...s,label:a.label+': '+c.label}:null;}).filter(Boolean);
+}
+export async function openPanelAdvice({title='✦ Kérdezd az MI-t',panel,describe,apply,request,notify,placeholder='',order=[],projectLocalOnly=false}){
+ /* 2026-12-02: helyi vagy felhős MI – amit a felhasználó az MI-segítőben választott. Felhőnél jól látható jelzés és „Mi megy ki?”; „Csak helyi MI” (stúdió vagy projekt) mellett mindig helyi. */
+ let provider='ollama',remoteModel='';try{provider=localStorage.getItem('creatorHub.assistantProvider')||'ollama';remoteModel=localStorage.getItem('creatorHub.assistantRemoteModel')||'';}catch{}
+ let privacy={localOnly:false};try{privacy=await request('privacy');}catch{}
+ const cloud=['openai','claude','gemini'].includes(provider)&&!privacy.localOnly&&!projectLocalOnly;
+ if(cloud&&!remoteModel){notify('Adj meg felhős modellt az MI-segítőben.',true);return null;}
+ const intro=document.createElement('div');intro.className='adviceWhere';
+ if(cloud){const name={openai:'OpenAI',claude:'Claude',gemini:'Gemini'}[provider];intro.dataset.cloud='1';intro.append(element('strong','☁ Felhős MI: '+name+' · '+(remoteModel||'?')),element('small','Ez a kérés a szolgáltatóhoz megy. Csak szöveg: a beállítások, a magyarázó szövegek és a kérdésed – kép, fájl, útvonal és kulcs nem.'));
+  const what=document.createElement('details');what.append(element('summary','Mi megy ki?'));const pre=element('pre');pre.className='adviceOutgoing';what.append(pre);what.addEventListener('toggle',()=>{if(what.open){const d=describe();pre.textContent=JSON.stringify({panel,settings:d.settings,actions:(d.actions||[]).map(a=>({id:a.id,current:a.current,choices:a.choices.map(c=>c.value)}))},null,1).slice(0,6000);}});intro.append(what);}
+ else intro.append(element('small',privacy.localOnly||projectLocalOnly?'🔒 Csak helyi MI – a kérés nem hagyja el a gépet.':'💻 Helyi MI – a kérés nem hagyja el a gépet.'));
+ let actions=[];
+ return openCreativeAdvice({title,request,notify,placeholder,intro,...(cloud?{model:remoteModel}:{}),promptLabel:'Mi a célod? (üresen hagyva átnézi a mostani beállítást)',
+  async task(model,question){
+   const d=describe();actions=d.actions||[];
+   const result=await request('studio/assistant',{action:'creativeAdvice',model,kind:'panel',context:{panel,language:answerLanguage(),...d},question,...(cloud?{provider}:{})});
+   const sorted=[...(result.suggestions||[])].sort((a,b)=>(order.indexOf(a.action)+1||99)-(order.indexOf(b.action)+1||99));
+   return {text:result.text||'',suggestions:panelSuggestionLabels(sorted,actions)};
+  },
+  applySuggestion:item=>apply(item.action,item.value)});
 }

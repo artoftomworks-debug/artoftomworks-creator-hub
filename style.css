@@ -165,6 +165,9 @@ mark.promptHit{background:#ffd27a;color:#1b1407;border-radius:3px;padding:0 2px}
 
 .featureNewGroup{display:inline-flex;align-items:center;gap:4px;max-width:100%;vertical-align:middle}
 button.featureNewBadge{flex:none;width:auto;min-height:24px;padding:1px 6px;margin-inline-start:4px;border:1px solid var(--gold,#f2c584);border-radius:6px;color:var(--gold,#f2c584);font-size:12px;line-height:1.2;white-space:nowrap}
+/* 2026-12-01: a legfrissebb újdonságok jól látható, kitöltött címkét kapnak (kattintásra eltűnik) */
+button.featureNewBadge.featureNewLatest{background:var(--gold,#f2c584);color:#1b1408;font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 2px #f2c58433,0 0 10px #f2c58466}
+button.featureNewBadge.featureNewLatest:hover{filter:brightness(1.08)}
 button.featureNewBadge[hidden]{display:none!important}
 
 .groupCreationLayout {
@@ -227,3 +230,83 @@ button.featureNewBadge[hidden]{display:none!important}
 .videoContinuityWarnings { color: var(--gold); }
 .videoContinuityWarnings p { margin-block: .35rem; }
 .videoContinuity details { margin-block: .45rem; }
+
+.generationDialog.directorContinuation{width:min(1400px,calc(96vw / var(--uiz,1)));max-width:calc(96vw / var(--uiz,1));max-height:calc(94dvh / var(--uiz,1));overflow:auto}
+.directorContinuation label,.directorMedia>div{display:grid;gap:.45rem;min-width:0}
+.directorContinuation textarea{width:100%;min-height:9rem;resize:vertical}
+.directorMedia,.directorSettings{display:grid;gap:.8rem;margin:.7rem 0}
+.directorMedia{grid-template-columns:repeat(2,minmax(0,1fr))}
+.directorSettings{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.directorStillDrop{border:1px dashed var(--line,#526575);border-radius:10px;padding:10px}
+.directorStillDrop.isDropping{outline:2px solid #f2c481;outline-offset:2px}
+.directorMedia video,.directorMedia img{width:100%;max-height:min(calc(42dvh / var(--uiz,1)),520px);object-fit:contain;background:#0006;border-radius:8px}
+.directorContinuation>video{width:100%;max-height:320px}
+@media(max-width:650px){.directorMedia{grid-template-columns:1fr}}
+/* 2026-12-01: CineDirector – teljes méret, döntés a kész klipről */
+.directorContinuation .sectionTitle{gap:.6rem;flex-wrap:wrap}.directorHeaderTools{gap:.5rem;align-items:center;margin-left:auto}
+.generationDialog.directorContinuation.directorFull{width:calc(100vw / var(--uiz,1));max-width:calc(100vw / var(--uiz,1));height:calc(100dvh / var(--uiz,1));max-height:calc(100dvh / var(--uiz,1));margin:0;border-radius:0;inset:0}
+.directorContinuation.directorFull .directorMedia video,.directorContinuation.directorFull .directorMedia img{max-height:calc(62dvh / var(--uiz,1))}
+.directorContinuation.directorFull textarea{min-height:12rem}
+.directorContinuation.directorFull .directorSettings{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.directorChoice{gap:.5rem;align-items:center;flex-wrap:wrap}
+.directorTrashed{opacity:.6}
+.directorResults{grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));align-items:start}
+.directorResultsHead{gap:.5rem;align-items:center;margin-top:.8rem}.directorResultsHead h3{margin:0}
+.directorCard{display:grid;gap:.35rem;padding:.6rem;border:1px solid var(--line,#526575);border-radius:10px;min-width:0}
+.directorCardPrompt{opacity:.8;overflow-wrap:anywhere}
+.directorLive{width:100%;max-height:min(calc(42dvh / var(--uiz,1)),520px);object-fit:contain;background:#0006;border-radius:8px}
+.directorProgress{color:#f2c481}
+.directorRisk{display:grid;gap:.2rem;padding:.5rem .7rem;border-radius:8px;border:1px solid var(--line,#526575);margin:.4rem 0}
+.directorRisk[data-level=tight]{border-color:#c9a24a;background:#c9a24a1a}.directorRisk[data-level=risky]{border-color:#d0645a;background:#d0645a1f}.directorRisk[data-level=ok]{border-color:#4f8f6b}
+.directorLoras{display:grid;gap:.4rem;margin:.5rem 0;padding:.5rem .7rem;border:1px dashed var(--line,#526575);border-radius:8px}
+.directorLoraHead,.directorLoraRow{gap:.5rem;align-items:center;flex-wrap:wrap}
+.directorLoraRow label{display:inline-flex;gap:.3rem;align-items:center}.directorLoraRow input[type=number]{width:5.5rem}
+.directorLoraRow span{min-width:0;overflow-wrap:anywhere;font-weight:600}
+.directorTrigger{font-size:.85em;padding:.15rem .5rem}
+.directorProject{display:grid;gap:.4rem;padding:.6rem .8rem;margin:.2rem 0 .6rem;border:1px solid #f2c48166;border-radius:10px;background:#f2c4810d}
+.directorSceneTools{gap:.5rem;align-items:center;flex-wrap:wrap}.directorFormatLine{display:grid;gap:.1rem}.directorFormatLine small{opacity:.75}
+.directorCircled{border-color:#f2c481;box-shadow:0 0 0 1px #f2c48166}.directorStar{font-weight:600}
+.directorResultsHead{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}.directorResultsHead select{width:auto!important;max-width:22rem;flex:0 0 auto}
+.directorContinuation label.check{display:inline-flex!important;flex-direction:row!important;gap:.45rem;align-items:center;grid-template-columns:none}.directorContinuation label.check input{width:auto!important;flex:0 0 auto}
+.directorLabelHead{display:flex;gap:.4rem;align-items:center;flex-wrap:wrap}.directorLabelHead .featureNewBadge{font-size:.72em;padding:.05rem .4rem;min-height:0}
+.directorContinuation.directorFull .directorSettings{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+
+
+.directorNewMedia{grid-template-columns:minmax(0,1fr)}
+/* 2026-11-30 (Claude) · Első indítás: „Kapcsoljuk össze a ComfyUI-jal” (a viewModeDialog alapstílusára épül) */
+dialog.engineConnect{max-width:600px}
+dialog.engineConnect .ecList{display:grid;gap:8px;margin:0 0 12px}
+dialog.engineConnect .ecLead,dialog.engineConnect .ecEmpty{margin:0 0 4px;color:#bcd0da}
+dialog.engineConnect .ecFound{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;padding:10px 12px;border:1px solid var(--gold,#f2c584);border-radius:10px;background:#16303c;color:inherit;cursor:pointer}
+dialog.engineConnect .ecFound span{font-size:12px;color:#bcd0da;word-break:break-all}
+dialog.engineConnect .ecActions{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}
+dialog.engineConnect .ecNote{min-height:1.2em;margin:4px 0 8px;font-size:13px}
+dialog.engineConnect .ecNote.error{color:#ff9b8a}
+dialog.engineConnect .ecHelp{border-top:1px solid #ffffff22;padding-top:8px}
+dialog.engineConnect .ecHelp summary{cursor:pointer;color:var(--gold,#f2c584)}
+dialog.engineConnect .ecHelp ol{margin:8px 0 0;padding-left:20px;line-height:1.5}
+dialog.engineConnect .ecHelp a{color:#9fd4ff}
+/* 2026-12-01: Kedvencek – ★ a keresőben és az eszközlistán, fejléc-gyorssáv */
+.commandRow{display:flex;gap:6px;align-items:stretch}.commandRow>button:first-child{flex:1;min-width:0}
+.favoriteStar{flex:0 0 auto;width:auto!important;min-width:2.4em;padding:4px 8px;font-size:1.05em;line-height:1;color:#f2c481;background:transparent;border:1px solid #f2c48155}
+.favoriteStar[aria-pressed=true]{background:#f2c4811f;border-color:#f2c481}
+.commandGroup{margin:.6rem 0 .1rem;font-size:.85rem;opacity:.8;text-transform:none}
+.favoriteBarToggle{display:inline-flex!important;flex-direction:row!important;gap:.4rem;align-items:center;margin:.3rem 0;font-weight:400}.favoriteBarToggle input{width:auto}
+.workshopTool .favoriteStar{margin-inline-start:6px}
+.favoriteBar{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap;padding:2px 6px;border-inline:1px solid #f2c48140}
+.favoriteBar[hidden]{display:none}
+.favoriteBarItem{padding:4px 9px;font-size:.85rem;border-color:#f2c48166;max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.favoriteBarItem.isDropTarget{outline:2px dashed #f2c481;outline-offset:2px}
+.toolFavorites{border-color:#f2c48166}
+/* Creator Hub 2026-12-02: „?” magyarázatok, MI-javaslatok */
+.directorHelpBtn{min-width:1.45rem;height:1.45rem;padding:0 .35rem;margin-left:.35rem;border-radius:999px;font-size:.8rem;line-height:1;vertical-align:middle}
+.directorHelpLine{margin:.4rem 0;padding:.55rem .75rem;border-left:3px solid var(--accent,#e5b96a);background:rgba(255,255,255,.04);border-radius:6px}
+.directorHelpLine[hidden]{display:none}
+.directorAssist{display:flex;margin:.2rem 0 .6rem;gap:.5rem;align-items:center;flex-wrap:wrap}
+.directorAssist>.guidedHelp{display:contents}
+.directorAssist .guidedPanel{flex:1 0 100%;order:9}
+.directorLabelHead .directorHelpBtn{flex:0 0 auto;width:auto}
+.adviceSuggestions{display:grid;gap:.45rem;margin:.4rem 0 .8rem}
+.adviceSuggestion{display:grid;grid-template-columns:minmax(8rem,auto) 1fr auto;gap:.6rem;align-items:center;padding:.45rem .6rem;border:1px solid rgba(255,255,255,.12);border-radius:8px}
+.adviceSuggestion span{opacity:.85}
+@media (max-width:640px){.adviceSuggestion{grid-template-columns:1fr}}

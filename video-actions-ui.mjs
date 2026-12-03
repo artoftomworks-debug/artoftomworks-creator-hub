@@ -1,4 +1,5 @@
 import {markNew} from './new-feature-ui.mjs';
+import {filmButton,openFilm} from './film-ui.mjs';
 export function createVideoActions({$,getEntry,request,ensureBackend,onContinue,onRecipe,onDetails,onFinish,onFamily,notify}){
  const bar=document.createElement('section');bar.id='videoActions';bar.className='videoActions';bar.hidden=true;bar.setAttribute('aria-label','A megjelenített kész videó műveletei');
  const label=document.createElement('small');label.id='videoActionSource';
@@ -8,14 +9,16 @@ export function createVideoActions({$,getEntry,request,ensureBackend,onContinue,
  let entryId='',working=false;
  async function perform(button,fn){if(working)return;const entry=getEntry();if(!entry?.id||entry.mode!=='video')return;const original=entry.id;working=true;for(const b of bar.querySelectorAll('button'))b.disabled=true;status.textContent='Előkészítés · '+entry.filename;try{await fn(entry);if(entryId===original)status.textContent='';}catch(e){status.textContent=e.message;notify(e.message,true);}finally{working=false;for(const b of bar.querySelectorAll('button'))b.disabled=false;}}
  async function openTool(tool,e){const tab=window.open('about:blank','_blank');if(!tab)throw Error('A böngésző letiltotta az új lapot. Engedélyezd a felugró ablakot a helyi Hubnak.');try{const backend=['audio-fix','final-check'].includes(tool)?await ensureBackend():undefined;const r=await request('video-tools/open',{id:e.id,tool,backend});tab.opener=null;tab.location.href=r.url;}catch(error){tab.close();throw error;}}
+ const continueVideo=button('videoContinue','Folytatás az utolsó képkockától',async e=>{const file=await lastVideoFrame(e);await onContinue(file,e);});continueVideo.className='primary';
+ /* 2026-12-01: 🎞 a megjelenített videó a közös film idővonalára */{const f=filmButton({request,getIds:()=>[getEntry()?.id],source:'video',notify,status,id:'videoFilm'});const open=document.createElement('a');open.href='#';open.className='filmOpenLink';open.textContent='Film megnyitása';open.onclick=event=>{event.preventDefault();try{openFilm();}catch(e){notify(e.message,true);}};row.append(f.element,open);}
  for(const [id,text,tab]of [['videoImprove','Feljavítás','improve'],['videoSound','Hang','sound'],['videoCompare','Összehasonlítás','compare'],['videoFinalize','Véglegesítés','final']])button(id,text,e=>onFinish([e.id],tab));
  const more=document.createElement('details');more.id='videoMore';const summary=document.createElement('summary');summary.textContent='Továbbiak ▾';more.append(summary);const menu=document.createElement('div');menu.className='videoMoreMenu';more.append(menu);row.append(more);
  const action=(id,text,fn)=>button(id,text,async e=>{more.open=false;await fn(e);},menu);
  action('videoStudio','Vágóasztal · Videóstúdió',e=>openTool('video-studio',e));
+ action('videoOpenFilm','🎞 Film megnyitása',async()=>openFilm());
  action('videoLoop','Loop Lab',e=>openTool('loop-lab',e));
  action('videoFolder','Mappa megnyitása',async e=>{await request('history/open',{id:e.id,action:'folder'});notify('Megnyitva az Explorerben.');});
  action('videoFamily','Kapcsolódó változatok',e=>onFamily(e.id));
- action('videoContinue','Folytatás ebből · utolsó képkocka',async e=>{const file=await lastVideoFrame(e);await onContinue(file,e);});
  const replaceSegment=action('videoReplaceSegment','Videószakasz cseréje',e=>openSegmentReplacement({
   entry:e,duration:$('resultVideo').duration,request,onContinue,notify
  }));

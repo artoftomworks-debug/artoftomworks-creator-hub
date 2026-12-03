@@ -34,7 +34,25 @@ export function trialSteps(base){const d=Math.max(1,Math.round(Number(base)||20)
 export function isSettled(profile,defaults={}){if(!profile)return false;if(profile.tested||profile.manual||profile.dismissed)return true;const st=profile.sampling?.steps;return typeof st==='number'&&(profile.version||0)>=3&&defaults.steps!==undefined&&st!==defaults.steps;}
 const ranges={steps:[1,1000],cfg:[0,100],denoise:[.01,1],guidance:[0,100]};
 export function cleanSampling(value={}){const result={};for(const[key,[min,max]]of Object.entries(ranges)){const v=value?.[key];if(typeof v==='number'&&Number.isFinite(v)&&v>=min&&v<=max&&(key!=='steps'||Number.isInteger(v)))result[key]=v;}for(const key of ['sampler','scheduler'])if(typeof value?.[key]==='string'&&value[key].length<=100)result[key]=value[key];return result;}
-export function samplingProfileKey(backend,mode,id){return String(backend).replace(/\/+$/,'')+'|'+mode+'|'+id;}
+/* Creator Hub 2026-12-01 (6): a gép saját ComfyUI-ja portot válthat (összeomlás után 8191 → 8192). A modellenkénti lépésszám
+   ne a porthoz kötődjön: minden helyi cím közös „local” kulcsot kap. Távoli gépnél marad a teljes cím. */
+const LOCAL_BACKEND=/^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i;
+export function profileBackend(backend){const b=String(backend??'').trim().replace(/\/+$/,'');return LOCAL_BACKEND.test(b)?'local':b;}
+export function samplingProfileKey(backend,mode,id){return profileBackend(backend)+'|'+mode+'|'+id;}
+/* Régi (porthoz kötött) kulcsok átírása. Ha ugyanaz a modell több helyi porton is szerepel: a kézzel beállított nyer;
+   ha mindkettő kézi, a frissebb; ha egyik sem, a régebbi (az újabb ilyenkor csak az alapértelmezés, amit a Hub
+   egy ismeretlennek hitt modellre tett). Egy már „local” kulcsú bejegyzéssel szemben a frissebb mentés nyer. */
+export function normalizeProfileKeys(profiles){
+ const ok=v=>v&&typeof v==='object'&&!Array.isArray(v);if(!ok(profiles))return {};
+ const out={},legacy={};
+ for(const [k,v] of Object.entries(profiles)){if(!ok(v))continue;const cut=k.indexOf('|'),head=cut<0?k:k.slice(0,cut),key=cut<0?k:profileBackend(head)+k.slice(cut);
+  if(key===k){const old=out[k];if(!old||(Number(v.saved)||0)>=(Number(old.saved)||0))out[k]=v;continue;}
+  const old=legacy[key];if(!old){legacy[key]=v;continue;}
+  const vm=!!v.manual,om=!!old.manual,vs=Number(v.saved)||0,os=Number(old.saved)||0;
+  if(vm!==om){if(vm)legacy[key]=v;}else if(vm?vs>os:vs<os)legacy[key]=v;}
+ for(const [k,v] of Object.entries(legacy)){const old=out[k];if(!old||(Number(v.saved)||0)>(Number(old.saved)||0))out[k]=v;}
+ return out;
+}
 export function effectiveSampling(sampling={},defaults={},overrides={}){const values={...defaults,...sampling};for(const key of ['sampler','scheduler'])if(overrides?.[key]===false){if(defaults[key]!==undefined)values[key]=defaults[key];else delete values[key];}return values;}
 export function syncSamplingOverrides(controls,defaults={}){
  controls.sampling||={};controls.samplingChoices||={};controls.samplingOverrides||={};

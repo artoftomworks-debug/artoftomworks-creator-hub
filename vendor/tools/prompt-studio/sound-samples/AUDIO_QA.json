@@ -2,20 +2,20 @@
   {
     "id": "arena-intro-en",
     "duration": 9.7067,
-    "peak_dbfs": -2.0,
+    "peak_dbfs": -2,
     "rms_dbfs": -19.16
   },
   {
     "id": "trailer-intro-en",
     "duration": 13.376,
-    "peak_dbfs": -2.0,
+    "peak_dbfs": -2,
     "rms_dbfs": -18.59
   },
   {
     "id": "advert-intro-en",
     "duration": 11.4987,
-    "peak_dbfs": -2.0,
-    "rms_dbfs": -18.0
+    "peak_dbfs": -2,
+    "rms_dbfs": -18
   },
   {
     "id": "documentary-intro-en",
@@ -32,7 +32,7 @@
   {
     "id": "scifi-intro-en",
     "duration": 14.2293,
-    "peak_dbfs": -2.0,
+    "peak_dbfs": -2,
     "rms_dbfs": -18.85
   },
   {
@@ -43,25 +43,25 @@
   },
   {
     "id": "rain-window",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -17.49
   },
   {
     "id": "soft-wind",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -18.15
   },
   {
     "id": "quiet-room",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -15.05
   },
   {
     "id": "distant-city",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -18.77
   },
@@ -73,32 +73,104 @@
   },
   {
     "id": "soft-whoosh",
-    "duration": 2.0,
+    "duration": 2,
     "peak_dbfs": -2.85,
     "rms_dbfs": -18.89
   },
   {
     "id": "cinematic-impact",
-    "duration": 3.0,
+    "duration": 3,
     "peak_dbfs": -3.13,
     "rms_dbfs": -21.55
   },
   {
     "id": "scifi-chime",
-    "duration": 2.0,
+    "duration": 2,
     "peak_dbfs": -3.24,
     "rms_dbfs": -20.56
   },
   {
     "id": "gentle-music-bed",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -11.56
   },
   {
     "id": "suspense-bed",
-    "duration": 12.0,
+    "duration": 12,
     "peak_dbfs": -2.85,
     "rms_dbfs": -14.41
+  },
+  {
+    "id": "ocean-gentle",
+    "duration": 24,
+    "peak_dbfs": -7.73,
+    "rms_dbfs": -23.07
+  },
+  {
+    "id": "ocean-distant",
+    "duration": 24,
+    "peak_dbfs": -7.49,
+    "rms_dbfs": -23.06
+  },
+  {
+    "id": "shore-waves",
+    "duration": 24,
+    "peak_dbfs": -7.25,
+    "rms_dbfs": -23.07
+  },
+  {
+    "id": "meadow-breeze",
+    "duration": 16,
+    "peak_dbfs": -8.7,
+    "rms_dbfs": -25.04
+  },
+  {
+    "id": "coastal-wind",
+    "duration": 16,
+    "peak_dbfs": -8.96,
+    "rms_dbfs": -25.05
+  },
+  {
+    "id": "strong-wind",
+    "duration": 16,
+    "peak_dbfs": -8.8,
+    "rms_dbfs": -25.05
+  },
+  {
+    "id": "rain-soft",
+    "duration": 16,
+    "peak_dbfs": -13.85,
+    "rms_dbfs": -25.02
+  },
+  {
+    "id": "rain-steady",
+    "duration": 16,
+    "peak_dbfs": -14.91,
+    "rms_dbfs": -25.02
+  },
+  {
+    "id": "gentle-creek",
+    "duration": 16,
+    "peak_dbfs": -13.14,
+    "rms_dbfs": -25.02
+  },
+  {
+    "id": "steady-river",
+    "duration": 16,
+    "peak_dbfs": -12.47,
+    "rms_dbfs": -25.03
+  },
+  {
+    "id": "woodland-rustle",
+    "duration": 16,
+    "peak_dbfs": -10.26,
+    "rms_dbfs": -25.04
+  },
+  {
+    "id": "room-air",
+    "duration": 16,
+    "peak_dbfs": -19.23,
+    "rms_dbfs": -32.01
   }
 ]

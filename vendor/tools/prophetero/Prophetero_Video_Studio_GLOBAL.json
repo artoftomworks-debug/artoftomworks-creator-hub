@@ -1,0 +1,87 @@
+{
+  "id": "prophetero-video-studio-global-v1",
+  "revision": 1,
+  "last_node_id": 5,
+  "last_link_id": 1,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PropheteroVideoInterpolatorDrop",
+      "title": "01 · Motion / FPS",
+      "pos": [330, 165],
+      "size": [440, 360],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [{"name": "output_video", "type": "STRING", "links": [1], "slot_index": 0}],
+      "properties": {"Node name for S&R": "PropheteroVideoInterpolatorDrop"},
+      "widgets_values": ["", "2x", "LOW_RAM_12GB", 18, "Prophetero/Upscaled_Videos/Interpolated", "HU"]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "title": "Prophetero · Studio Guide",
+      "pos": [45, 270],
+      "size": [245, 255],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": ["1. Húzd a videót a bal oldali node-ra.\n2. Válassz 2x vagy 4x FPS-t.\n3. Jobb oldalon az OFF megtartja a felbontást; 1.5x/2x valódi képméret-növelés.\n12 GB VRAM-hoz LOW_VRAM_12GB.\nA hang és a videó hossza megmarad."]
+    },
+    {
+      "id": 3,
+      "type": "PropheteroVideoUpscaler",
+      "title": "02 · Detail / Resolution",
+      "pos": [815, 165],
+      "size": [430, 360],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [{"name": "source_video", "type": "STRING", "link": 1}],
+      "outputs": [{"name": "output_video", "type": "STRING", "links": null, "slot_index": 0}],
+      "properties": {"Node name for S&R": "PropheteroVideoUpscaler"},
+      "widgets_values": ["OFF", "RealESRGAN_x2plus.pth", "LOW_VRAM_12GB", 18, "Prophetero/Enhanced_Videos/Enhanced"]
+    },
+    {
+      "id": 4,
+      "type": "Note",
+      "title": "Prophetero",
+      "pos": [45, 165],
+      "size": [245, 78],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": ["VIDEO STUDIO\nMotion × Detail · GLOBAL"]
+    },
+    {
+      "id": 5,
+      "type": "Note",
+      "title": "Prophetero · Requirements / Függőségek",
+      "pos": [45, 585],
+      "size": [1200, 245],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {},
+      "widgets_values": ["SZÜKSÉGES ELEMEK\n• Prophetero Video Studio: a két egyedi videós node + monitor; a mellékelt START_HERE.cmd telepíti.\n• ComfyUI Frame Interpolation + rife47.pth: a 2x/4x FPS-hez.\n• RealESRGAN_x2plus.pth: csak az 1.5x/2x képnagyításhoz.\n• Note: beépített ComfyUI node.\nMásik géphez: README_HU.txt és a Prophetero Portable Windows készlet. A linkek megnyitásához másold őket a böngészőbe.\n\nComfyUI: https://docs.comfy.org/installation/install_custom_node\nRIFE: https://github.com/Fannovel16/ComfyUI-Frame-Interpolation\nReal-ESRGAN: https://github.com/xinntao/Real-ESRGAN/blob/master/docs/model_zoo.md"]
+    }
+  ],
+  "links": [[1, 1, 0, 3, 0, "STRING"]],
+  "groups": [
+    {"title": "Prophetero · Video Studio", "bounding": [20, 55, 1250, 805], "color": "#273e4d", "font_size": 19, "flags": {}},
+    {"title": "01 · Smooth Motion", "bounding": [315, 120, 470, 435], "color": "#30505d", "font_size": 16, "flags": {}},
+    {"title": "02 · Image Detail", "bounding": [800, 120, 455, 435], "color": "#44525c", "font_size": 16, "flags": {}}
+  ],
+  "config": {},
+  "extra": {"ds": {"scale": 1, "offset": [40, 20]}, "propheteroVideoVersion": 3},
+  "version": 0.4
+}

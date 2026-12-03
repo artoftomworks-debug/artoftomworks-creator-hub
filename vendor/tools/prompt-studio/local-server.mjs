@@ -62,6 +62,7 @@ async function findWorkflowOrigin() {
 }
 
 export const server = createServer(async (req, res) => {
+  /* Creator Hub 2026-12-02: no embedding by other websites (clickjacking) */ res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");
   const origin = `http://${host}:${port}`;
   if (req.headers.host !== `${host}:${port}` || (req.headers.origin && req.headers.origin !== origin)) {
     send(res, 403, JSON.stringify({ error: "Local access only" }));
@@ -69,6 +70,11 @@ export const server = createServer(async (req, res) => {
   }
   try {
     const requestUrl = new URL(req.url, origin);
+    if(req.method==='GET'&&['/guided-help-ui.mjs','/guided-help.css'].includes(requestUrl.pathname)){
+      const type=requestUrl.pathname.endsWith('.css')?'text/css':'text/javascript';
+      const asset=await readFile(new URL('../../..'+requestUrl.pathname,import.meta.url)).catch(()=>null);
+      send(res,asset?200:404,asset||'',type+'; charset=utf-8');return;
+    }
     if(await poseAssets(req,res,requestUrl))return;
     if (await soundWorkshop.handle(req,res,requestUrl,origin)) return;
     if (await videoWorkshop.handle(req,res,requestUrl,origin)) return;

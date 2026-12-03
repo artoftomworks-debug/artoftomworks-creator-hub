@@ -1,0 +1,33 @@
+{
+  "schema": "artoftomworks.ltx25-profiles",
+  "version": 1,
+  "profiles": [
+    {
+      "model": "ltx25FP8Comfyui_v10.safetensors",
+      "task": "ltx25-two-stage",
+      "name": "LTX 2.5 FP8 · proven two-stage",
+      "values": {
+        "weight_dtype": "default",
+        "clip_name": "gemma412bWithProjLtx25_v10.safetensors",
+        "clip_device": "default",
+        "video_vae": "ltx-2.5-video-vae-bf16.safetensors",
+        "audio_vae": "ltx-2.5-audio-vae-bf16.safetensors",
+        "preview_vae": "taeltx2_3.safetensors",
+        "upscaler": "ltx-2.5-latent-spatial-upscaler-x2-bf16-1.0.safetensors",
+        "video_cfg": 1.0,
+        "audio_cfg": 1.0,
+        "refine_video_cfg": 1.0,
+        "refine_audio_cfg": 1.0,
+        "sampler": "euler_ancestral",
+        "refine_sampler": "euler_ancestral",
+        "sigmas": "1.0, 0.99375, 0.9875, 0.98125, 0.975, 0.909375, 0.725, 0.421875, 0.0",
+        "refine_sigmas": "0.85, 0.7250, 0.4219, 0.0",
+        "image_strength": 0.7,
+        "refine_strength": 1.0,
+        "preprocess": 18
+      },
+      "loras": [],
+      "source": "ArtofTomworks LTX 2.5 Gym GLOBAL · two-stage source"
+    }
+  ]
+}

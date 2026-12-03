@@ -1,5 +1,6 @@
 import {guideButton,guides} from './guided-help-ui.mjs';
 import {markNew} from './new-feature-ui.mjs';
+import {filmButton} from './film-ui.mjs';
 // 0.16 DEV — 🎞 Storyboard: jelenetek megtervezése kulcsképekkel, mielőtt videó készül.
 // Jelenetkártyák (szöveg, hossz) · közös stílus és seed (egységes kinézet) · kulcskép minden jelenethez az aktív képmodellel ·
 // változatok közül választás · „Videó ebből” → a kulcskép videó-kezdőkép lesz a jelenet szövegével; onnan a Jelenetsor viszi tovább.
@@ -40,7 +41,8 @@ export function createStoryboardUI({request,collectPlan,automatic,state,current,
     filmB.onclick=()=>void (async()=>{filmB.disabled=true;try{if(dirty)await persist(true);const r=await request('storyboards/film',{id:board.id,music:musicData||undefined});if(r.missing?.length)notify(['Kisfilm:',' ',r.missing.join(', ')+'. ','jelenetnek még nincs videója – ezek kimaradnak.']);
       for(;;){await new Promise(x=>setTimeout(x,2000));const st=await fetch('/api/storyboards/film/status?id='+r.id).then(x=>x.json());if(st.error&&!st.state)throw Error(st.error);filmStatus.replaceChildren(el('span',st.step||''),' '+(st.total?Math.min(st.done,st.total)+' / '+st.total:''));if(st.state==='failed')throw Error(st.error||'A kisfilm nem készült el.');if(st.state==='complete'){filmStatus.replaceChildren(el('span','Kész:'),' '+st.result.filename+' · '+st.result.seconds+' ',el('span','mp – az Előzményekben megtalálod.'));notify(['🎞',' ','A kisfilm elkészült.']);break;}if(dead)break;}
     }catch(e){filmStatus.replaceChildren(el('span',e.message));notify(e.message,true);}finally{filmB.disabled=false;}})();
-    film.append(filmB,musicB,music,musicName,filmStatus);
+    /* 2026-12-01: 🎞 a jelenetek videói a közös film idővonalára (vágás, áttűnés és export a Videóműhelyben) */const toFilm=filmButton({request:async(route,data)=>{if(dirty)await persist(true);const c=await request('storyboards/film-clips',{id:board.id});if(c.missing?.length)notify(['Kisfilm:',' ',c.missing.join(', ')+'. ','jelenetnek még nincs videója – ezek kimaradnak.']);return request(route,{...data,ids:c.ids});},getIds:()=>[board.id],source:'storyboard',notify,status:filmStatus,label:'🎞 Jelenetek a filmhez'});
+    film.append(filmB,toFilm.element,musicB,music,musicName,filmStatus);
     top.append(pickL,nameL,seedL,charL);d.append(head,help,top,styleL,bar,film,grid);
     let images=new Map(),videos=new Map(),timer=null,dead=false,dirty=false;
     function fillPick(){pick.replaceChildren(...list.map(b=>new Option(b.name,b.id)));if(!list.some(b=>b.id===board.id))pick.prepend(new Option(board.name+' *',board.id));pick.value=board.id;}

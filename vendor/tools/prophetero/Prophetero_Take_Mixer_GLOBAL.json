@@ -1,0 +1,123 @@
+{
+  "id": "7e9dd82e-5416-4397-bb0a-b703e2666dfe",
+  "revision": 0,
+  "last_node_id": 3,
+  "last_link_id": 0,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "PropheteroTakeMixer",
+      "title": "01 · Best picture + best sound",
+      "pos": [
+        400,
+        170
+      ],
+      "size": [
+        520,
+        560
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "saved_mp4",
+          "type": "STRING",
+          "links": null,
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "PropheteroTakeMixer"
+      },
+      "widgets_values": [
+        "",
+        "",
+        0.0,
+        0.0,
+        5.0,
+        0.0,
+        "source",
+        17,
+        "EN",
+        "Prophetero_TakeMixer"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "Note",
+      "title": "Prophetero · Take Mixer Guide",
+      "pos": [
+        45,
+        170
+      ],
+      "size": [
+        315,
+        340
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "propheteroTakeMixerRole": "guide"
+      },
+      "widgets_values": [
+        "Drop two videos onto the node: picture first, sound second. You can also use the separate buttons. picture_start_s and sound_start_s are independent; adjust them to align sound with picture. Set duration_s. Preview shows up to four seconds from preview_at_s. Queue Prompt saves the full MP4. Source files stay unchanged."
+      ]
+    },
+    {
+      "id": 3,
+      "type": "Note",
+      "title": "Prophetero · Output",
+      "pos": [
+        45,
+        540
+      ],
+      "size": [
+        315,
+        190
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [],
+      "properties": {
+        "propheteroTakeMixerRole": "output"
+      },
+      "widgets_values": [
+        "Saved MP4: ComfyUI/output/Prophetero/TakeMixer/Final.\n\nsource keeps the picture size. 1080p_crop fills 1920×1080 by cropping; 1080p_fit keeps the full picture with bars if needed.\n\nSDR only. Browser uploads create a local copy in ComfyUI/output/Prophetero/TakeMixer/Inputs. Originals stay untouched."
+      ]
+    }
+  ],
+  "links": [],
+  "groups": [
+    {
+      "title": "Prophetero · Take Mixer",
+      "bounding": [
+        20,
+        60,
+        930,
+        700
+      ],
+      "color": "#273e4d",
+      "font_size": 19,
+      "flags": {}
+    }
+  ],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        20,
+        10
+      ]
+    },
+    "propheteroTakeMixerVersion": "1.0.1"
+  },
+  "version": 0.4
+}

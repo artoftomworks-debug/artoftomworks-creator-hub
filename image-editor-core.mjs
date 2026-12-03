@@ -11,3 +11,19 @@ const crcTable=Uint32Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0
 function chunk(type,data){const b=new Uint8Array(data.length+12),d=new DataView(b.buffer);d.setUint32(0,data.length);b.set(new TextEncoder().encode(type),4);b.set(data,8);let crc=0xffffffff;for(let i=4;i<b.length-4;i++)crc=crcTable[(crc^b[i])&255]^(crc>>>8);d.setUint32(b.length-4,(crc^0xffffffff)>>>0);return b;}
 export function pngMetadata(bytes,metadata){const body=new TextEncoder().encode('CreatorHubEditor\0'+JSON.stringify(metadata));if(body.length>4*1024**2)throw Error('A kép metaadata túl nagy.');if(bytes.length<33||bytes[0]!==137||bytes[1]!==80)throw Error('PNG kép szükséges.');const text=chunk('tEXt',body),out=new Uint8Array(bytes.length+text.length);out.set(bytes.subarray(0,33));out.set(text,33);out.set(bytes.subarray(33),33+text.length);return out;}
 export function readEditorMetadata(bytes){if(bytes[0]!==137||bytes[1]!==80)return null;const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);for(let pos=8;pos+12<=bytes.length;){const len=view.getUint32(pos);if(pos+12+len>bytes.length)break;const type=new TextDecoder().decode(bytes.subarray(pos+4,pos+8));if(type==='tEXt'&&len<4*1024**2){const d=bytes.subarray(pos+8,pos+8+len),zero=d.indexOf(0);if(new TextDecoder().decode(d.subarray(0,zero))==='CreatorHubEditor')try{return JSON.parse(new TextDecoder().decode(d.subarray(zero+1)));}catch{return null;}}pos+=len+12;}return null;}
+// 2026-11-30 (Claude) · Vászon kitágítása (outpaint): új méret 32-re kerekítve, és az új sávokat lefedő maszkvonások
+// (a meglévő AI-javítás ezt a maszkot rajzolja ki). Az átfedés a varrat elsimításához kell.
+export function outpaintGeometry(w,h,{left=0,right=0,top=0,bottom=0}={},overlap=24){
+ const side=v=>{const n=Math.round(Number(v)||0);if(n<0||n>2048)throw Error('Oldalanként 0–2048 px tágítás adható meg.');return n;};
+ let l=side(left),r=side(right),t=side(top),b=side(bottom);if(!l&&!r&&!t&&!b)throw Error('Adj meg legalább egy oldalt a kitágításhoz.');
+ const W0=w+l+r,H0=h+t+b,W=Math.ceil(W0/32)*32,H=Math.ceil(H0/32)*32;r+=W-W0;b+=H-H0;dimensions(W,H);
+ const m=Math.min(W,H),strokes=[];
+ const clamp=v=>Math.min(1,Math.max(0,v));
+ // Egy sáv: [a0,a1] tartomány a tengelyen; ha vastagabb a rövidebb oldalnál, több párhuzamos vonásra bomlik (ecsetméret ≤ 1).
+ const band=(vertical,a0,a1)=>{const thick=a1-a0,parts=Math.ceil(thick/m),step=thick/parts;for(let i=0;i<parts;i++){const c=a0+step*(i+.5),size=Math.min(1,(step+2)/m);strokes.push(vertical?{erase:false,size,points:[[clamp(c/W),0],[clamp(c/W),1]]}:{erase:false,size,points:[[0,clamp(c/H)],[1,clamp(c/H)]]});}};
+ if(l)band(true,0,Math.min(W,l+overlap));
+ if(r)band(true,Math.max(0,W-r-overlap),W);
+ if(t)band(false,0,Math.min(H,t+overlap));
+ if(b)band(false,Math.max(0,H-b-overlap),H);
+ return {width:W,height:H,left:l,right:r,top:t,bottom:b,strokes};
+}

@@ -1,6 +1,6 @@
 PROMPT STUDIO STARTER SOUNDS — VERSION 1.0 — 2026-11-02
 
-These terms cover the 17 WAV files listed in this folder's catalog.json, their original spoken scripts, and the included starter sound arrangements. They do not cover audio imported by a user.
+These terms cover the WAV files listed in this folder's catalog.json, their original spoken scripts, and the included starter sound arrangements. They do not cover audio imported by a user.
 
 ArtofTomworks grants you a worldwide, non-exclusive, royalty-free permission to:
 - play, download, edit, trim, mix and synchronize these starter sounds;
@@ -23,6 +23,6 @@ Provenance:
 
 MAGYAR RÖVID ISMERTETŐ
 
-A 17 beépített mintahangot szabadon vághatod, keverheted és felhasználhatod elkészült személyes és üzleti audiovizuális alkotásokban. Külön fizetés vagy szerzőmegjelölés nem szükséges. Az önálló hangfájlok, hangcsomagok és adathalmazok továbbértékesítése vagy külön továbbadása nem engedélyezett. A teljes alkalmazás részeként a programhoz mellékelt licenc feltételei szerint terjeszthetők.
+A beépített mintahangot szabadon vághatod, keverheted és felhasználhatod elkészült személyes és üzleti audiovizuális alkotásokban. Külön fizetés vagy szerzőmegjelölés nem szükséges. Az önálló hangfájlok, hangcsomagok és adathalmazok továbbértékesítése vagy külön továbbadása nem engedélyezett. A teljes alkalmazás részeként a programhoz mellékelt licenc feltételei szerint terjeszthetők.
 
 A narráció saját angol szöveg szintetikus hangon; a többi hang saját eljárásos szintézis, nem helyszíni felvétel. A saját behúzott hangjaidra ez az engedély nem vonatkozik. Az irányadó feltételeket a fenti angol szöveg tartalmazza.

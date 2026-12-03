@@ -1,4 +1,4 @@
-import {stat,mkdir,open,readdir} from 'node:fs/promises';
+import {stat,mkdir,open,readdir,readFile} from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
 import net from 'node:net';
@@ -27,6 +27,13 @@ export function createLocalAIRuntime({root,sourceRoot,fetchImpl=fetch,spawnProce
     .sort((a,b)=>b.name.localeCompare(a.name,undefined,{numeric:true}));
    for(const version of versions)rows.push({exe:path.join(base,version.name,'ollama.exe'),models});
   }
+  try{
+   const configured=JSON.parse(await readFile(path.join(root||sourceRoot,'data','local-ai-runtime.json'),'utf8'));
+   if(typeof configured.exe==='string'&&path.isAbsolute(configured.exe)&&path.basename(configured.exe).toLowerCase()==='ollama.exe'&&
+      typeof configured.models==='string'&&path.isAbsolute(configured.models)&&(await stat(configured.models)).isDirectory()){
+    rows.push({exe:configured.exe,models:configured.models});
+   }
+  }catch{}
   for(let n=0;n<8;n++){
    for(const base of [path.join(at,'runtime','ollama'),path.join(at,'tools','ollama-portable'),path.join(at,'sites','art-of-tomworks-prompt-studio','tools','ollama-portable')]){
     await addPortable(base);

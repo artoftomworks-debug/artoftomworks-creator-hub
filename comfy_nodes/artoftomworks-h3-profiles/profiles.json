@@ -1,0 +1,46 @@
+{
+  "schema": "artoftomworks.h3-profiles",
+  "version": 1,
+  "profiles": [
+    {
+      "model": "DasiwaMinimaxH3_dasiwaHybridV4Turbo_3281858.safetensors",
+      "task": "h3-first-last",
+      "name": "DaSiWa Hybrid V4 Turbo — CineDirector 1.0",
+      "values": {
+        "weight_dtype": "default",
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "clip_device": "default",
+        "video_vae": "minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+        "steps": 8,
+        "cfg": 1,
+        "sampler": "euler",
+        "scheduler": "simple",
+        "denoise": 1.0,
+        "attention": "comfy kitchen attention"
+      },
+      "loras": [],
+      "source": "DaSiWa_CineDirector_START.json"
+    },
+    {
+      "model": "h3ErosMax_beta5_3185144.safetensors",
+      "task": "h3-first-last",
+      "name": "Eros Max beta5 — existing ArtofTomworks Simple workflow",
+      "values": {
+        "weight_dtype": "default",
+        "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+        "clip_device": "default",
+        "video_vae": "minimax_h3_video_vae_int8_convrot.safetensors",
+        "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+        "steps": 6,
+        "cfg": 1,
+        "sampler": "res_multistep",
+        "scheduler": "simple",
+        "denoise": 1,
+        "attention": "pytorch attention"
+      },
+      "loras": [],
+      "source": "H3_Eros_Max_Simple_I2V_PowerLoRA_LivePreview_Monitor_ArtofTomworks_GLOBAL.json"
+    }
+  ]
+}

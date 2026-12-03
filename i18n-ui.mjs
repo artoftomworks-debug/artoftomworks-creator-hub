@@ -1,9 +1,11 @@
-import {LANGUAGES,LANGUAGE_NAMES,languageCode,createTranslator} from './i18n.mjs';
+import {LANGUAGES,LANGUAGE_NAMES,LOCALES,languageCode,createTranslator,createContextTranslator} from './i18n.mjs';
 const KEY='creatorHub.language',textRecords=new WeakMap(),attributeRecords=new WeakMap(),catalogs=new Map();
-let language='HU',translate=value=>value,observer,pending=false,changing=false,revision=0,selector;
+let language='HU',translate=value=>value,contextual=(context,hu)=>hu,observer,pending=false,changing=false,revision=0,selector;
 export const getLanguage=()=>language;
-export const getLocale=()=>({HU:'hu-HU',EN:'en-GB',DE:'de-DE',FR:'fr-FR',ES:'es-ES',IT:'it-IT',PT:'pt-PT',PL:'pl-PL'})[language];
+export const getLocale=()=>LOCALES[language];
 export const translateText=value=>translate(value);
+// 2026-12-01: a modulok saját szótárai helyett – helyhez kötött szöveg a közös szótárból (lásd i18n.mjs).
+export const contextText=(context,hu,count)=>contextual(context,hu,count);
 export function sourceText(element){if(!element)return '';if(element.childNodes.length===1&&element.firstChild.nodeType===3)return textRecords.get(element.firstChild)?.source??element.textContent;return [...element.childNodes].map(n=>n.nodeType===3?(textRecords.get(n)?.source??n.nodeValue):sourceText(n)).join('');}
 const ignored='script,style,textarea,pre,code,[contenteditable=true],[data-i18n-ignore],#assistantResult,#recipeFields dd,#assetMeta dd,#assetDescription,.quickPrompt p,.quickPrompt summary span,.quickLoras,.historyCard>small,.historyCard>.muted,.assetCard .assetName,.assetCard small,#activeModelName,.activeLoraName,#assetPath,#historyPreviewTitle,.mediaViewerTitle';
 async function catalog(code){if(code==='HU')return {};if(!catalogs.has(code))catalogs.set(code,fetch('/locales/'+code+'.json',{cache:'no-cache'}).then(async r=>{if(!r.ok)throw Error('Language pack unavailable: '+code);return r.json();}));return catalogs.get(code);}
@@ -16,7 +18,7 @@ function localize(root=document.body){
 function schedule(){if(pending||changing)return;pending=true;queueMicrotask(()=>{pending=false;observer?.disconnect();localize();observe();});}
 function observe(){observer?.observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['title','placeholder','aria-label','alt']});}
 export async function setLanguage(code){
- const next=languageCode(code),version=++revision;changing=true;try{const english=await catalog('EN'),selected=next==='HU'?{}:await catalog(next);if(version!==revision)return;language=next;const raw=next==='HU'?v=>v:createTranslator(selected,english),cache=new Map();translate=value=>{if(cache.has(value))return cache.get(value);const result=raw(value);if(cache.size>4000)cache.delete(cache.keys().next().value);cache.set(value,result);return result;};try{localStorage.setItem(KEY,next);}catch{}/* 0.16 DEV: a tálcaikon is ezt a nyelvet használja */try{void fetch('/api/ui-language',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lang:next})}).catch(()=>{});}catch{}document.documentElement.lang=next.toLowerCase();if(selector)selector.value=next;observer?.disconnect();localize();observe();window.dispatchEvent(new CustomEvent('creator-hub-language',{detail:{language:next}}));}finally{if(version===revision){changing=false;schedule();}}
+ const next=languageCode(code),version=++revision;changing=true;try{const english=await catalog('EN'),selected=next==='HU'?{}:await catalog(next);if(version!==revision)return;language=next;const raw=next==='HU'?v=>v:createTranslator(selected,english,{locale:LOCALES[next]}),cache=new Map();contextual=next==='HU'?(context,hu)=>hu:createContextTranslator(selected,english,{locale:LOCALES[next]});translate=value=>{if(cache.has(value))return cache.get(value);const result=raw(value);if(cache.size>4000)cache.delete(cache.keys().next().value);cache.set(value,result);return result;};try{localStorage.setItem(KEY,next);}catch{}/* 0.16 DEV: a tálcaikon is ezt a nyelvet használja */try{void fetch('/api/ui-language',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({lang:next})}).catch(()=>{});}catch{}document.documentElement.lang=next.toLowerCase();if(selector)selector.value=next;observer?.disconnect();localize();observe();window.dispatchEvent(new CustomEvent('creator-hub-language',{detail:{language:next}}));}finally{if(version===revision){changing=false;schedule();}}
 }
 export async function installLanguageUI(){
  const url=new URL(location.href),query=url.searchParams.get('lang'),fallback=document.querySelector('meta[name=creatorhub-default-language]')?.content||'auto';let saved;try{saved=localStorage.getItem(KEY);}catch{}

@@ -10,17 +10,19 @@ import {createSceneServices} from './scene-server.mjs';
 export const SERVER_VERSION='0.7.0';
 const LANGUAGE_NAMES={EN:'English',HU:'Hungarian',DE:'German',FR:'French',ES:'Spanish',IT:'Italian',PT:'Portuguese',PL:'Polish'};
 const HERE=path.dirname(fileURLToPath(import.meta.url));
+const HUB_ASSETS=['/guided-help-ui.mjs','/guided-help.css','/i18n-ui.mjs','/i18n.mjs','/file-actions-ui.mjs','/scene-dna-hub-ui.mjs','/creative-advice-ui.mjs','/new-feature-ui.mjs','/ai-review-ui.mjs','/sampling-policy.mjs','/settings.mjs','/preflight-ui.mjs','/preflight.mjs','/lora-suggest-ui.mjs'];
 const sceneDefaultHTML=()=>existsSync(path.join(HERE,'index.html'))?path.join(HERE,'index.html'):path.join(HERE,'dist/index.html');
 export function localModels(data){return (Array.isArray(data.models)?data.models:[]).filter(m=>typeof m.name==='string'&&m.name.length<=180&&!m.remote_host&&!m.remote_model&&!/:cloud\b/i.test(m.name)).map(m=>m.name).slice(0,200);}
 async function boundedJson(response,limit=2*1024**2){let size=0;const parts=[];for await(const chunk of response.body){size+=chunk.byteLength;if(size>limit)throw Error('Response too large.');parts.push(Buffer.from(chunk));}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
 export function sceneInstance(html=sceneDefaultHTML()){return createHash('sha256').update(String(html)).digest('hex').slice(0,24);}
-export function createSceneServer({ollama='http://127.0.0.1:11434',html=sceneDefaultHTML(),fetchImpl=fetch,resourceCheck,renderRoot=path.join(HERE,'data','SceneDNARuns'),renderPollMS=1800,renderLiveSocket}={}){
+export function createSceneServer({ollama='http://127.0.0.1:11434',html=sceneDefaultHTML(),fetchImpl=fetch,resourceCheck,renderRoot=path.join(HERE,'data','SceneDNARuns'),renderPollMS=1800,renderLiveSocket,hubBridge,ensureLocalAI}={}){
  let active=false;
  const send=(res,code,data,type='application/json; charset=utf-8')=>{res.writeHead(code,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'});res.end(typeof data==='string'||Buffer.isBuffer(data)?data:JSON.stringify(data));};
  async function tags(){const response=await fetchImpl(ollama+'/api/tags',{signal:AbortSignal.timeout(4000),redirect:'error'});if(!response.ok)throw Error('Local Ollama model list unavailable.');return localModels(await boundedJson(response));}
  const scenes=createSceneServices({fetchImpl,ollama,tags,boundedJson,resourceCheck});
  const renderService=createRenderServices({root:renderRoot,fetchImpl,pollMS:renderPollMS,liveSocket:renderLiveSocket});
  const server=httpServer(async(req,res)=>{
+  /* Creator Hub 2026-12-02: no embedding by other websites (clickjacking) */res.setHeader('X-Frame-Options','SAMEORIGIN');res.setHeader('Content-Security-Policy',"frame-ancestors 'self'");
   const port=req.socket.localPort,hosts=[`127.0.0.1:${port}`,`localhost:${port}`],host=req.headers.host,origin=`http://${host}`;
   if(!hosts.includes(host)||(req.headers.origin&&req.headers.origin!==origin))return send(res,403,{error:'Local same-origin access only.'});
   try{
@@ -34,10 +36,36 @@ export function createSceneServer({ollama='http://127.0.0.1:11434',html=sceneDef
     const route=req.url.slice('/api/render/'.length),actions={inspect:renderService.inspect,prepare:renderService.prepare,start:renderService.start,stop:renderService.stop,export:renderService.exportRun};if(!actions[route])return send(res,404,{error:'Not found.'});
     let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>80*1024**2)return send(res,413,{error:'Render request limit: 80 MiB.'});parts.push(chunk);}return send(res,200,await actions[route](JSON.parse(Buffer.concat(parts).toString('utf8'))));
    }
+   /* Creator Hub 2026-12-02: a Hub néhány felületi modulja és a közös szótár (csak ezek, csak olvasásra) */
+   if(req.method==='GET'&&(HUB_ASSETS.includes(req.url)||/^\/locales\/(?:EN|DE|FR|ES|IT|PT|PL)\.json$/.test(req.url))){
+    const type=req.url.endsWith('.css')?'text/css':req.url.endsWith('.json')?'application/json':'text/javascript';
+    const asset=await readFile(path.join(HERE,'../../..',req.url.slice(1))).catch(()=>null);
+    return send(res,asset?200:404,asset||'',type+'; charset=utf-8');
+   }
+   /* Creator Hub 2026-12-02: fájlműveletek a Hubon át – csak futás/snitt-azonosító jön, útvonal soha */
+   /* a Hub nyelvi modulja a nyelvváltást a tálcaikonnak is jelzi – itt nincs tálcaikon, csendben elfogadjuk */
+   if(req.method==='POST'&&req.url==='/api/ui-language'&&req.headers.origin===origin){res.writeHead(204,{'Cache-Control':'no-store'});return res.end();}
+   if(req.method==='GET'&&req.url==='/api/hub/capabilities')return send(res,200,{files:typeof hubBridge?.files==='function',advice:typeof hubBridge?.advice==='function',send:typeof hubBridge?.send==='function',...(hubBridge?.quickStatus?{quickShot:true}:{})});
+   if(req.method==='GET'&&req.url.startsWith('/api/hub/quick-media?')&&hubBridge?.quickMedia){
+    return await hubBridge.quickMedia(new URL(req.url,origin).searchParams.get('id'),res,req.headers.range);
+   }
+   if(req.url==='/api/hub/files'||req.url==='/api/hub/advice'||req.url==='/api/hub/send'||req.url==='/api/hub/quick-status'){
+    const fn={'/api/hub/files':hubBridge?.files,'/api/hub/advice':hubBridge?.advice,'/api/hub/send':hubBridge?.send,'/api/hub/quick-status':hubBridge?.quickStatus}[req.url],limit=req.url==='/api/hub/send'?56*1024**2:65536;if(typeof fn!=='function')return send(res,404,{error:'Not found.'});
+    if(req.method!=='POST'||req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return send(res,403,{error:'Same-origin JSON requests only.'});
+    let size=0;const parts=[];for await(const chunk of req){size+=chunk.length;if(size>limit)return send(res,413,{error:'Request too large.'});parts.push(chunk);}
+    return send(res,200,await fn(JSON.parse(Buffer.concat(parts).toString('utf8'))));
+   }
    if(req.method==='GET'&&(req.url==='/'||req.url==='/index.html'))return send(res,200,await readFile(html),'text/html; charset=utf-8');
    if(req.method==='GET'&&req.url==='/api/health')return send(res,200,{app:'artoftomworks.scene-dna',version:SERVER_VERSION,instance:sceneInstance(html)});
    if(req.method==='GET'&&req.url==='/api/models')return send(res,200,{models:await tags()});
-   if(req.method==='GET'&&req.url==='/api/vision-models')return send(res,200,{models:await scenes.visionModels()});
+   if(req.method==='GET'&&req.url==='/api/vision-models'){
+    // A cross-origin request or a direct navigation must not start the local runtime.
+    if(ensureLocalAI&&req.headers['sec-fetch-site']==='same-origin'){
+     const local=await ensureLocalAI();
+     if(!local.running)return send(res,503,{error:'Local Ollama is unavailable.'});
+    }
+    return send(res,200,{models:await scenes.visionModels()});
+   }
    if(req.method==='GET'&&req.url==='/api/resources')return send(res,200,await scenes.resources());
    if(req.method!=='POST'||!['/api/translate','/api/scene'].includes(req.url))return send(res,404,{error:'Not found.'});
    if(req.headers.origin!==origin||!req.headers['content-type']?.startsWith('application/json'))return send(res,403,{error:'Same-origin JSON requests only.'});

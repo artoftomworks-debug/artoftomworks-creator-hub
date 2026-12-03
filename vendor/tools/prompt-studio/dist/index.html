@@ -317,5 +317,5 @@
     const startPageMap=()=>{if(!document.getElementById('feature-updates'))attachFeatureUpdates({getLanguage:()=>document.getElementById('ui-language')?.value||'EN'});};
     if(document.readyState==='complete')startPageMap();else window.addEventListener('load',startPageMap,{once:true});
   </script>
-</body>
+<script type="module">import("/guided-help-ui.mjs").then(m=>m.mountWorkshopGuide("prompt-studio","Prompt Studio","#hero-title",["#mode-i2v", "#i2v-idea"])).catch(()=>{});</script></body>
 </html>

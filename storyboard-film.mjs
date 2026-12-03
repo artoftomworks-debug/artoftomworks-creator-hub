@@ -2,6 +2,7 @@
 // Az eredmény az Előzményekbe kerül „Storyboard · <név> · kisfilm” néven; a forrásvideók érintetlenek maradnak.
 import {mkdir,readFile,readdir,stat,unlink,writeFile,realpath} from 'node:fs/promises';import path from 'node:path';import os from 'node:os';import {randomUUID} from 'node:crypto';
 import {runVideoTool,parseVideoProbe} from './vendor/tools/prompt-studio/video-workshop-server.mjs';
+import {videoWorkshopCore} from './vendor/tools/prompt-studio/video-workshop-core.mjs';
 import {outputFolder,localDateFolder} from './history.mjs';import {profileOutputSegment} from './profiles.mjs';
 import {atomicJSON} from './storage.mjs';
 import {videoIndexOf} from './storyboard-model.mjs';
@@ -10,9 +11,8 @@ import {videoIndexOf} from './storyboard-model.mjs';
 export function filmPlan(board,videos){const per=new Map();for(const v of videos){const i=videoIndexOf(v.project,board);if(i<0||v.mode!=='video'||v.trashed||v.incomplete)continue;(per.get(i)||per.set(i,[]).get(i)).push(v);}
  const clips=[],missing=[];board.shots.forEach((s,i)=>{const list=(per.get(i)||[]).sort((a,b)=>(b.created||0)-(a.created||0));const v=list.find(x=>x.id===s.video)||list[0];if(v)clips.push({index:i,id:v.id});else missing.push(i);});return {clips,missing};}
 // Pure: xfade + acrossfade lánc. durations: a normalizált klipek hossza másodpercben.
-export function xfadeGraph(durations,fade){if(durations.length<2)return null;const parts=[];let v='[0:v]',a='[0:a]',offset=0;
- for(let i=1;i<durations.length;i++){offset+=durations[i-1]-fade;const vo=i===durations.length-1?'[vout]':`[v${i}]`,ao=i===durations.length-1?'[aout]':`[a${i}]`;parts.push(`${v}[${i}:v]xfade=transition=fade:duration=${fade.toFixed(3)}:offset=${offset.toFixed(3)}${vo}`,`${a}[${i}:a]acrossfade=d=${fade.toFixed(3)}${ao}`);v=vo;a=ao;}
- return {graph:parts.join(';'),length:durations.reduce((s,d)=>s+d,0)-fade*(durations.length-1)};}
+// 2026-12-01: egy áttűnés-számítás van – a Videóműhely közös magja (a filmidővonal is ezt használja).
+export function xfadeGraph(durations,fade){return videoWorkshopCore().crossfadeGraph(durations,fade);}
 export function fadeFor(durations){const m=Math.min(...durations);return Math.max(0.1,Math.min(0.6,m/3));}
 
 export async function findFfmpeg({root,engine}){const cands=[];try{const saved=JSON.parse(await readFile(path.join(root,'data','VideoStudio','engine.json'),'utf8'));if(path.isAbsolute(saved.ffmpeg||''))cands.push(saved.ffmpeg);}catch{}
@@ -26,11 +26,14 @@ export function createStoryboardFilm({root,history,engine,storyboards}){
  const ffmpegPath=()=>findFfmpeg({root,engine});
  async function probe(exe,file){const r=await runVideoTool(exe,['-hide_banner','-nostdin','-i',file],{timeout:30000,allowFailure:true});return parseVideoProbe(r.err+r.out);}
  function status(id){const j=jobs.get(String(id));if(!j)throw Error('Nincs ilyen kisfilm-feladat.');const {child,...v}=j;return v;}
+ // A storyboard jeleneteinek kiválasztott (vagy legfrissebb) videói – a kisfilm és a 🎞 közös film is ezt használja.
+ async function boardPlan(id){const board=(await storyboards.list()).boards.find(b=>b.id===String(id));if(!board)throw Error('Nincs ilyen storyboard.');
+  const all=[];let page=1,pages=1;do{const r=await history.list({page:String(page),q:'Storyboard · '+board.name,mode:'video'});pages=r.pages||1;all.push(...(r.items||[]));page++;}while(page<=pages&&page<=10);
+  return {board,plan:filmPlan(board,all)};}
+ async function clipIds({id}={}){const {plan}=await boardPlan(id);if(!plan.clips.length)throw Error('Ehhez a storyboardhoz még nincs kész jelenetvideó. A jelenetkártyán a „🎬 Videó ebből” gombbal készíthetsz.');return {ids:plan.clips.map(c=>c.id),missing:plan.missing.map(i=>i+1)};}
  async function start({id,music,fade:userFade}={}){
   for(const j of jobs.values())if(j.state==='running')throw Error('Már készül egy kisfilm. Várd meg, amíg elkészül.');
-  const board=(await storyboards.list()).boards.find(b=>b.id===String(id));if(!board)throw Error('Nincs ilyen storyboard.');
-  const all=[];let page=1,pages=1;do{const r=await history.list({page:String(page),q:'Storyboard · '+board.name,mode:'video'});pages=r.pages||1;all.push(...(r.items||[]));page++;}while(page<=pages&&page<=10);
-  const plan=filmPlan(board,all);if(plan.clips.length<1)throw Error('Ehhez a storyboardhoz még nincs kész jelenetvideó. A jelenetkártyán a „🎬 Videó ebből” gombbal készíthetsz.');
+  const {board,plan}=await boardPlan(id);if(plan.clips.length<1)throw Error('Ehhez a storyboardhoz még nincs kész jelenetvideó. A jelenetkártyán a „🎬 Videó ebből” gombbal készíthetsz.');
   let musicBytes=null;if(music){if(typeof music!=='string'||music.length>22*1024**2||!/^data:audio\/(mpeg|mp3|wav|x-wav|ogg|aac|mp4|x-m4a|flac);base64,[A-Za-z0-9+/]+=*$/.test(music))throw Error('A zene MP3, WAV, OGG, AAC/M4A vagy FLAC lehet, legfeljebb kb. 16 MiB.');musicBytes=Buffer.from(music.slice(music.indexOf(',')+1),'base64');}
   const job={id:randomUUID().replaceAll('-',''),board:board.name,state:'running',step:'Előkészítés…',done:0,total:plan.clips.length,missing:plan.missing.map(i=>i+1),started:Date.now(),error:'',result:null};jobs.set(job.id,job);
   void work(job,board,plan,musicBytes,Number(userFade)).catch(e=>{job.state='failed';job.error=e.message;});return status(job.id);}
@@ -59,5 +62,5 @@ export function createStoryboardFilm({root,history,engine,storyboards}){
    job.state='complete';job.step='Kész';job.result={filename:path.basename(output),seconds:Math.round(info.duration*10)/10,clips:sources.length};
   }finally{for(const t of temps)await unlink(t).catch(()=>{});}
  }
- return {start,status};
+ return {start,status,clipIds};
 }

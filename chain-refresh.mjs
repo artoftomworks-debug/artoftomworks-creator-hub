@@ -1,19 +1,12 @@
+import {contextText} from './i18n-ui.mjs';
 // 0.16 DEV — Jelenetlánc-frissítés a böngészőben (a ComfyUI-s SceneChainRefresh megfelelője, kattintás nélkül).
 // Az előző rész utolsó képkockáját színben és fényerőben az 1. rész kezdőképéhez igazítja (csatornánkénti
 // átlag/szórás illesztés, korlátozott erősséggel), majd finoman élesíti. Így a halmozódó LTX-kivilágosodás
 // (tesztben részenként kb. +13 szint) nem adódik össze a láncban.
 
-const TEXT={
-  HU:['Színillesztés az 1. részhez (ajánlott)','Az előző rész utolsó képkockáját az 1. rész kezdőképének színeihez és fényerejéhez igazítja, és finoman élesíti, így a lánc nem színeződik el részről részre.','Fényerő-eltérés az 1. részhez: ','előtte','utána','szint'],
-  EN:['Match colours to part 1 (recommended)','Matches the previous part’s last frame to the colours and brightness of part 1’s start image and sharpens it slightly, so the chain does not drift from part to part.','Brightness drift vs part 1: ','before','after','levels'],
-  DE:['Farben an Teil 1 angleichen (empfohlen)','Gleicht das letzte Bild des vorigen Teils an Farben und Helligkeit des Startbilds von Teil 1 an und schärft leicht – die Kette verfärbt sich nicht.','Helligkeitsabweichung zu Teil 1: ','vorher','nachher','Stufen'],
-  FR:['Harmoniser les couleurs avec la partie 1 (recommandé)','Aligne la dernière image de la partie précédente sur les couleurs et la luminosité de l’image de départ de la partie 1, avec une légère netteté : la chaîne ne dérive pas.','Écart de luminosité avec la partie 1 : ','avant','après','niveaux'],
-  ES:['Igualar colores con la parte 1 (recomendado)','Ajusta el último fotograma de la parte anterior a los colores y el brillo de la imagen inicial de la parte 1 y lo enfoca un poco: la cadena no se desvía.','Desviación de brillo respecto a la parte 1: ','antes','después','niveles'],
-  IT:['Allinea i colori alla parte 1 (consigliato)','Allinea l’ultimo fotogramma della parte precedente a colori e luminosità dell’immagine iniziale della parte 1 e lo rende leggermente più nitido: la catena non deriva.','Scarto di luminosità rispetto alla parte 1: ','prima','dopo','livelli'],
-  PT:['Igualar cores à parte 1 (recomendado)','Ajusta o último quadro da parte anterior às cores e ao brilho da imagem inicial da parte 1 e aumenta um pouco a nitidez: a cadeia não se desvia.','Desvio de brilho em relação à parte 1: ','antes','depois','níveis'],
-  PL:['Dopasuj kolory do części 1 (zalecane)','Dopasowuje ostatnią klatkę poprzedniej części do kolorów i jasności obrazu startowego części 1 i lekko wyostrza – łańcuch nie odpływa kolorystycznie.','Różnica jasności względem części 1: ','przed','po','poziomów']
-};
-export const chainText=(lang,i)=>(TEXT[String(lang||'').toUpperCase()]||TEXT.EN)[i];
+// 2026-12-01: egy szótár – itt csak a magyar forrásszöveg; fordítás: locales/*.json („chain.<n>::…”).
+const TEXT_HU=["Színillesztés az 1. részhez (ajánlott)", "Az előző rész utolsó képkockáját az 1. rész kezdőképének színeihez és fényerejéhez igazítja, és finoman élesíti, így a lánc nem színeződik el részről részre.", "Fényerő-eltérés az 1. részhez: ", "előtte", "utána", "szint"];
+export const chainText=(lang,i)=>TEXT_HU[i]===undefined?undefined:contextText('chain.'+i,TEXT_HU[i]);
 
 // Pure pixel functions (RGBA Uint8ClampedArray) – testable without a browser.
 export function channelStats(px){

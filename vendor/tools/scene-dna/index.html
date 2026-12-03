@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>ArtofTomworks Scene DNA</title><style>:root{color-scheme:dark;--bg:#0b1118;--panel:#14222d;--input:#0c1821;--line:#39515f;--ink:#e9f0f4;--muted:#aec1ce;--gold:#efc58d;--cyan:#86d5ed;--warn:#ffd49d}*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:20px}body{margin:0;background:radial-gradient(ellipse at 85% 0,#1b3242 0,transparent 45%),var(--bg);color:var(--ink);font:18px/1.55 "Segoe UI",Arial,sans-serif}header,main,footer{width:min(1600px,94%);margin:auto}header{padding:28px 0 8px}.brand{font-weight:750;letter-spacing:.16em;font-size:.85rem;color:var(--gold)}.brand span{color:var(--muted);font-size:.7rem;margin-left:20px}.hero{display:flex;justify-content:space-between;gap:20px;align-items:center;padding:25px 0}.hero h1{font-size:clamp(2.5rem,5vw,4.5rem);line-height:1;margin:12px 0}.hero p{margin:10px 0}.eyebrow{font-size:.8rem;font-weight:700;letter-spacing:.17em;color:var(--gold)}h2{font-size:1.5rem;line-height:1.3;margin:0 0 20px}h3{font-size:1.2rem;margin:0}label{display:flex;flex-direction:column;gap:7px;min-width:0}input,select,textarea,button{font:inherit}input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--ink);min-width:0}input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:var(--gold)}textarea{resize:vertical;line-height:1.5;min-height:88px}button,a{touch-action:manipulation}button{border:1px solid var(--line);border-radius:10px;padding:11px 17px;color:var(--ink);background:#203440;cursor:pointer;white-space:normal}button:hover,a:hover{border-color:var(--gold);color:var(--gold)}button.primary{background:var(--gold);color:#16212a;font-weight:750;border-color:var(--gold)}button.primary:hover{background:#f9d8ab}button:disabled{opacity:.45;cursor:default}a{color:var(--cyan)}:focus-visible{outline:3px solid var(--gold);outline-offset:3px}.toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px}.toolbar a{padding:9px}#status{min-height:30px;color:var(--gold);overflow-wrap:anywhere}.panel,.shot{background:linear-gradient(150deg,#172a36,var(--panel));border:1px solid var(--line);border-radius:18px;padding:26px;margin-bottom:24px;min-width:0}summary{cursor:pointer;font-weight:650;color:var(--gold)}.muted,.hint{color:var(--muted);font-size:.94rem;overflow-wrap:anywhere}.hint{border-left:3px solid var(--gold);padding:4px 0 4px 14px}.setup-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);align-items:start;gap:24px}.reference-column{position:sticky;top:18px;min-width:0}.reference-panel{padding:22px}.reference-panel img{display:block;max-height:46vh;width:100%;object-fit:contain;border-radius:9px;background:#070b10}.reference-panel img[hidden]{display:none}.dropzone{padding:16px;border:1px dashed var(--line);border-radius:12px;margin-bottom:16px;text-align:center}.dropzone.dragging{border:2px solid var(--gold);background:#294352}.dropzone button{margin-bottom:14px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}.badge{font-size:.8rem;padding:5px 10px;background:var(--gold);color:#111;font-weight:800}.fields{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field{min-width:0;margin-bottom:18px}.wide-field{grid-column:1/-1}.lock{display:flex;flex-direction:row;align-items:center;font-size:.85rem;color:var(--muted);margin-top:8px}.planning{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:24px 0}#example{margin-left:10px}.checks-panel{max-height:32vh;overflow:auto}.checks-panel ul{padding-left:24px;margin-bottom:0}.checks-panel li{margin-bottom:10px;font-size:.94rem;color:var(--warn)}.checks-panel li a{color:inherit}#storyboard{padding-top:20px}.shots-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;align-items:start}.shot{margin:0}.shot-head{display:flex;gap:12px;align-items:center;margin-bottom:18px}.shot-number{border-radius:50%;background:var(--gold);color:#14202b;font-weight:750;width:44px;height:44px;display:grid;place-items:center;flex-shrink:0}.shot .shot-image{width:100%;height:220px;object-fit:contain;display:block;border-radius:10px;background:#091219;margin-bottom:14px}.shot-image.placeholder{display:grid;place-items:center;color:var(--muted);border:1px dashed var(--line)}.shot .mini-toolbar{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:8px}.mini-toolbar button{font-size:.88rem;padding:8px 12px}.shot .fields{margin:15px 0}.shot .fields label{font-size:.94rem}.shot details{margin:16px 0}.shot details>div{padding-top:18px}.prompts label{color:var(--gold);font-weight:650}.prompts textarea{min-height:200px;font-size:.92rem;font-weight:400;color:var(--ink);margin-top:9px}.prompt-block{margin-top:20px}.prompt-block button{margin-top:9px}.shot-tools{border-top:1px solid var(--line);padding-top:18px;margin-top:22px}.shot-tools .danger{color:#ffbcb5}.image-hint{font-size:.8rem;color:var(--muted);margin:-6px 0 12px}.pill{font-size:.85rem;border:1px solid var(--line);border-radius:20px;padding:4px 12px;color:var(--cyan)}footer{padding:35px 0;color:var(--muted);font-size:.85rem}dialog{width:min(94vw,1500px);height:92vh;max-width:none;max-height:95vh;background:#0b1118;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:20px}dialog::backdrop{background:#000c}dialog .toolbar{justify-content:flex-end;margin-bottom:16px}dialog .toolbar strong{margin-right:auto}#previewImage{width:100%;height:calc(100% - 80px);object-fit:contain}#copyFallback{width:100%;height:calc(100% - 80px)}[hidden]{display:none!important}#printArea{display:none}@media(max-width:1000px){.setup-grid{grid-template-columns:1fr}.reference-column{position:static;display:grid;grid-template-columns:1fr 1fr;gap:20px}.checks-panel{max-height:540px}.shots-grid{grid-template-columns:1fr}.reference-panel img{max-height:380px}.brand span{display:none}}@media(max-width:600px){body{font-size:17px}header,main,footer{width:94%}.hero{align-items:flex-start}.hero label{width:80px}.panel,.shot{padding:18px}.fields,.planning,.reference-column{grid-template-columns:1fr}.toolbar button{flex:1 1 auto}.hero h1{font-size:2.6rem}#example{margin-left:0;margin-top:10px}.shot .fields{grid-template-columns:1fr 1fr}.shot-head input{font-size:1rem}.reference-panel img{max-height:55vh}.checks-panel{max-height:360px}}@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}@media print{body{background:white;color:black;font:12pt/1.4 Arial}body>header,body>main,body>footer,dialog{display:none!important}#printArea{display:block;padding:12mm}#printArea article{break-inside:avoid;page-break-inside:avoid;border-top:1px solid #999;margin-top:20px;padding-top:15px}#printArea img{max-width:100%;max-height:65mm}#printArea pre{white-space:pre-wrap;font:10pt/1.5 Arial;overflow-wrap:anywhere}#printArea h1{font-size:25pt}#printArea h2{font-size:18pt}#printArea p{overflow-wrap:anywhere}}
 .suggestion{margin:10px 0 16px}.suggestion .toolbar{display:grid;grid-template-columns:minmax(0,1fr) minmax(100px,.55fr);gap:8px}.suggestion select,.suggestion button{font-size:.86rem;padding:8px 10px}.suggestion-description{font-size:.85rem;margin:7px 0}.suggestion-description:empty{display:none}.prompt-toolbar{display:grid;grid-template-columns:1fr 1fr;align-items:center}.prompt-toolbar select{font-size:1rem}.prompt-toolbar button{font-size:.9rem}.translation-notice{color:var(--warn);font-size:.9rem;min-height:1.5em;margin:10px 0}.prompt-block .muted{font-size:.85rem}.feature-toolbar>button{margin-bottom:16px}#translatorForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;padding-top:18px}#translatorForm p,#translatorForm .lock{grid-column:1/-1;margin:0}#soundForm{padding:20px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}#soundForm>label:first-child{grid-column:1/-1}#profileForm{margin:20px 0}#profileForm>p{font-size:.9rem;color:var(--muted)}#libraryDialog{height:auto;max-height:90vh;width:min(900px,94vw)}#libraryDialog>label{margin:16px 0}#libraryDialog>.toolbar{margin-top:22px}#libraryDialog>p{color:var(--muted)}#libraryDialog textarea{min-height:150px}@media(max-width:650px){#translatorForm,#soundForm{grid-template-columns:1fr}.suggestion .toolbar{grid-template-columns:1fr 1fr}.suggestion .toolbar>select:first-child{grid-column:1/-1}.prompt-toolbar{grid-template-columns:1fr 1fr}.prompt-toolbar>strong{grid-column:1/-1}}
 
@@ -349,10 +349,157 @@ const sceneWords={
  PL:['Propozycja sceny z obrazu','Edytowalny punkt wyjścia: sprawdź przed generowaniem. Nic nie powstaje ani nie jest stosowane automatycznie.','Kategoria','Ruch','Nastrój','Twój pomysł','Opis własnej kategorii','Język szkicu (lokalna AI)','Lokalny model obrazu','Odśwież modele obrazu','Tryb CPU (wolniej)','Zakończ generowanie obrazu/wideo przed pytaniem AI. Obraz trafia tylko do lokalnego Ollama po kliknięciu.','Zaproponuj scenę lokalną AI','Szablon kategorii — bez AI','Anuluj żądanie','Proponowany prompt wideo — edytowalny','Zastosuj jako prompt wideo','Przywróć automatyczny prompt','Kopiuj tylko prompt','Szkic — nie zastosowany','Zastosowany do promptu wideo','Źródło/ustawienia zmienione. Sprawdź przed ponownym użyciem.','Szablon kategorii, bez analizy obrazu; tekst angielski.','Obserwacje modelu — sprawdź','Pomysł sceny','Lokalne żądanie nie powiodło się.','Brak zainstalowanego modelu obrazu. Uruchom Ollama, odśwież lub użyj szablonu.','Dodaj obraz do planowania na jego podstawie.','Żądanie już trwa.','Scena lub ustawienia zmieniły się podczas oczekiwania; odpowiedź nie zastosowana.','Tworzenie propozycji…','Zastąpić edytowalny szkic?','Źródło/ustawienia zmienione. Tekst zostanie taki, jak jest. Czy sprawdzono czas, kadr i treść?','Najpierw zaplanuj ujęcia, potem otwórz propozycję na karcie.','Sprawdź zasoby','Komputer zajęty lub mało pamięci. Zakończ generowanie i spróbuj ponownie.','Brak danych zasobów; CPU jest ostrożnym wyborem domyślnym.','Model może mylić się lub odmówić. Żaden model nie jest pobierany.','Szkic jest pusty.','Żądanie anulowane; poprzednia praca zachowana.']
 };
 const sceneLabelKeys=['scenePlanner','sceneHelp','sceneCategory','sceneMotion','sceneMood','sceneDirection','sceneCustom','sceneLanguage','sceneModel','sceneRefresh','sceneCPU','scenePrivacy','sceneGenerate','sceneTemplate','sceneCancel','sceneDraft','sceneApply','sceneRestore','sceneCopy','sceneUnapplied','sceneApplied','sceneStale','sceneTemplateHint','sceneObservations','sceneSummary','sceneError','sceneNoModels','sceneImageNeeded','sceneBusy','sceneChanged','sceneWorking','sceneReplace','sceneReview','sceneFirst','sceneResources','sceneResourceBusy','sceneResourceUnknown','sceneModelHint','sceneEmpty','sceneCancelled'];
+const referenceIdeaKeys=['referenceIdea','referenceIdeaImage','referenceIdeaNew','referenceIdeaSuggestion','referenceIdeaApply','referenceIdeaNoModels','referenceIdeaModel','referenceIdeaLanguage','referenceIdeaAutomatic','referenceIdeaTranslateSuggestion','referenceIdeaTranslateCurrent','referenceIdeaChooseImage','referenceIdeaImageReady','referenceIdeaModelOptions','referenceIdeaApplyHint','referenceIdeaApplied'];
+const referenceIdeaWords={
+ "EN": [
+  "✦ Scene idea from image",
+  "Add a reference image in step 3.",
+  "New ×",
+  "Scene idea suggestion",
+  "Apply",
+  "Start Ollama and install a local vision model.",
+  "Local AI model",
+  "Output language",
+  "Automatic",
+  "Translate suggestion",
+  "Translate current idea",
+  "Choose reference image",
+  "Image ready",
+  "Model settings",
+  "Once the idea looks right, click Apply to put it in the Scene idea field.",
+  "Idea added to the field."
+ ],
+ "HU": [
+  "✦ Jelenetötlet a képből",
+  "Adj hozzá referenciaképet a 3. lépésben.",
+  "Új ×",
+  "Javasolt jelenetötlet",
+  "Alkalmaz",
+  "Indítsd el az Ollamát, és telepíts egy helyi képértő modellt.",
+  "Helyi MI-modell",
+  "Válasz nyelve",
+  "Automatikus",
+  "Javaslat fordítása",
+  "Jelenetötlet fordítása",
+  "Referenciakép kiválasztása",
+  "A kép betöltve",
+  "Modellbeállítások",
+  "Ha tetszik az ötlet, az Alkalmaz gomb beírja a Jelenetötlet mezőbe.",
+  "Az ötlet bekerült a mezőbe."
+ ],
+ "DE": [
+  "✦ Szenenidee aus dem Bild",
+  "Füge in Schritt 3 ein Referenzbild hinzu.",
+  "Neu ×",
+  "Vorgeschlagene Szenenidee",
+  "Anwenden",
+  "Starte Ollama und installiere ein lokales Bildmodell.",
+  "Lokales KI-Modell",
+  "Ausgabesprache",
+  "Automatisch",
+  "Vorschlag übersetzen",
+  "Aktuelle Idee übersetzen",
+  "Referenzbild auswählen",
+  "Bild geladen",
+  "Modelleinstellungen",
+  "Klicke auf Anwenden, um die Idee ins Feld zu übernehmen.",
+  "Die Idee wurde übernommen."
+ ],
+ "FR": [
+  "✦ Idée de scène à partir de l’image",
+  "Ajoutez une image de référence à l’étape 3.",
+  "Nouveau ×",
+  "Idée de scène proposée",
+  "Appliquer",
+  "Démarrez Ollama et installez un modèle de vision local.",
+  "Modèle d’IA local",
+  "Langue de sortie",
+  "Automatique",
+  "Traduire la suggestion",
+  "Traduire l’idée actuelle",
+  "Choisir une image de référence",
+  "Image chargée",
+  "Réglages du modèle",
+  "Cliquez sur Appliquer pour insérer l’idée dans le champ.",
+  "L’idée a été insérée."
+ ],
+ "ES": [
+  "✦ Idea de escena a partir de la imagen",
+  "Añade una imagen de referencia en el paso 3.",
+  "Nuevo ×",
+  "Idea de escena sugerida",
+  "Aplicar",
+  "Inicia Ollama e instala un modelo de visión local.",
+  "Modelo de IA local",
+  "Idioma de salida",
+  "Automático",
+  "Traducir sugerencia",
+  "Traducir idea actual",
+  "Elegir imagen de referencia",
+  "Imagen lista",
+  "Ajustes del modelo",
+  "Pulsa Aplicar para insertar la idea en el campo.",
+  "Se insertó la idea."
+ ],
+ "IT": [
+  "✦ Idea per la scena dall’immagine",
+  "Aggiungi un’immagine di riferimento nel passaggio 3.",
+  "Novità ×",
+  "Idea suggerita per la scena",
+  "Applica",
+  "Avvia Ollama e installa un modello visivo locale.",
+  "Modello IA locale",
+  "Lingua di output",
+  "Automatico",
+  "Traduci il suggerimento",
+  "Traduci l’idea attuale",
+  "Scegli un’immagine di riferimento",
+  "Immagine caricata",
+  "Impostazioni del modello",
+  "Fai clic su Applica per inserire l’idea nel campo.",
+  "L’idea è stata inserita."
+ ],
+ "PT": [
+  "✦ Ideia de cena a partir da imagem",
+  "Adicione uma imagem de referência no passo 3.",
+  "Novo ×",
+  "Ideia de cena sugerida",
+  "Aplicar",
+  "Inicie o Ollama e instale um modelo de visão local.",
+  "Modelo de IA local",
+  "Idioma da resposta",
+  "Automático",
+  "Traduzir sugestão",
+  "Traduzir ideia atual",
+  "Escolher imagem de referência",
+  "Imagem carregada",
+  "Definições do modelo",
+  "Clique em Aplicar para inserir a ideia no campo.",
+  "A ideia foi inserida."
+ ],
+ "PL": [
+  "✦ Pomysł na scenę z obrazu",
+  "Dodaj obraz referencyjny w kroku 3.",
+  "Nowość ×",
+  "Proponowany pomysł na scenę",
+  "Zastosuj",
+  "Uruchom Ollama i zainstaluj lokalny model wizyjny.",
+  "Lokalny model AI",
+  "Język odpowiedzi",
+  "Automatycznie",
+  "Przetłumacz sugestię",
+  "Przetłumacz bieżący pomysł",
+  "Wybierz obraz referencyjny",
+  "Obraz gotowy",
+  "Ustawienia modelu",
+  "Kliknij Zastosuj, aby wstawić pomysł do pola.",
+  "Pomysł został wstawiony."
+ ]
+};
 const sceneOptions={EN:['Glamour / adult fashion','Portrait','Cinematic scene','Product','Nature','Atmosphere','Action','Own category','Subtle','Natural','Dynamic'],HU:['Glamour / felnőtt divat','Portré','Filmes jelenet','Termék','Természet','Hangulatkép','Akció','Saját kategória','Visszafogott','Természetes','Dinamikus'],DE:['Glamour / Erwachsenenmode','Porträt','Filmszene','Produkt','Natur','Atmosphäre','Action','Eigene Kategorie','Dezent','Natürlich','Dynamisch'],FR:['Glamour / mode adulte','Portrait','Scène cinéma','Produit','Nature','Atmosphère','Action','Catégorie libre','Subtil','Naturel','Dynamique'],ES:['Glamour / moda adulta','Retrato','Escena de cine','Producto','Naturaleza','Ambiente','Acción','Categoría propia','Sutil','Natural','Dinámico'],IT:['Glamour / moda adulta','Ritratto','Scena cinematografica','Prodotto','Natura','Atmosfera','Azione','Categoria personale','Leggero','Naturale','Dinamico'],PT:['Glamour / moda adulta','Retrato','Cena de cinema','Produto','Natureza','Atmosfera','Ação','Categoria própria','Sutil','Natural','Dinâmico'],PL:['Glamour / moda dorosłych','Portret','Scena filmowa','Produkt','Przyroda','Atmosfera','Akcja','Własna kategoria','Subtelny','Naturalny','Dynamiczny']};
-function sceneLabels(lang){return Object.fromEntries(sceneLabelKeys.map((k,i)=>[k,(sceneWords[lang]||sceneWords.EN)[i]]));}
+function sceneLabels(lang){return Object.fromEntries([...sceneLabelKeys.map((k,i)=>[k,(sceneWords[lang]||sceneWords.EN)[i]]),...referenceIdeaKeys.map((k,i)=>[k,(referenceIdeaWords[lang]||referenceIdeaWords.EN)[i]])]);}
 function sceneOptionLabels(lang){return sceneOptions[lang]||sceneOptions.EN;}
-function validateSceneLabels(){return Object.keys(sceneWords).length===8&&Object.values(sceneWords).every(v=>v.length===sceneLabelKeys.length&&v.every(Boolean))&&Object.values(sceneOptions).every(v=>v.length===11);}
+function validateSceneLabels(){return Object.keys(sceneWords).every(lang=>referenceIdeaWords[lang]?.length===referenceIdeaKeys.length&&referenceIdeaWords[lang].every(Boolean))&&Object.keys(sceneWords).length===8&&Object.values(sceneWords).every(v=>v.length===sceneLabelKeys.length&&v.every(Boolean))&&Object.values(sceneOptions).every(v=>v.length===11);}
 
 const variantKeys=['variantsTitle','variantsHelp','variantsGenerate','variantsTemplate','variantsNew','variantEdit','variantSave','variantRemove','variantName','variantPrevious','variantSelected','variantLimit','favoritesTitle','favoriteAdd','favoriteRemove','favoriteExport','favoriteImport','favoriteSaved','favoriteError','favoriteReview','variantsReceived','variantsEmpty','variantNatural','variantFilmic','variantCreative','variantCustom','variantPending','favoriteEmpty'];
 const variantWords={
@@ -617,16 +764,178 @@ function mountVariants(api){
  return {render,refresh,room,appendBatch,syncCurrent,saveCurrent,clearWidgets:()=>widgets.clear()};
 }
 
-function mountScenes({node,button,t,getState,persist,commit,renderShots,computed,copy,status}){
- let models=[],model='',cpu=true,busy=null,modelLoading=false,modelsLoaded=false;const widgets=new Map(),opened=new Set(),messages=new Map();
- try{const stored=JSON.parse(localStorage.getItem('artoftomworks.scene-dna.scene-ai'));model=typeof stored?.model==='string'?stored.model:'';cpu=stored?.cpu!==false;}catch{}
- let variants=null;
- const get=getState,store=()=>{try{localStorage.setItem('artoftomworks.scene-dna.scene-ai',JSON.stringify({model,cpu}));}catch{}};
+function mountScenes({node,button,t,getState,persist,commit,renderShots,computed,copy,download,status}){
+ let models=[],model='',modelChosen=false,cpu=true,ideaLanguage='EN',busy=null,modelLoading=false,modelsLoaded=false;const widgets=new Map(),opened=new Set(),messages=new Map();
+ const ideaLanguages={EN:'English',HU:'Magyar',DE:'Deutsch',FR:'Français',ES:'Español',IT:'Italiano',PT:'Português',PL:'Polski'};
+ try{const stored=JSON.parse(localStorage.getItem('artoftomworks.scene-dna.scene-ai'));model=typeof stored?.model==='string'?stored.model:'';modelChosen=stored?.modelChosen===true;cpu=stored?.cpu!==false;if(Object.hasOwn(ideaLanguages,stored?.ideaLanguage))ideaLanguage=stored.ideaLanguage;}catch{}
+ let variants=null,ideaWidget=null,ideaDraft=null,ideaMessage='';
+ const get=getState,store=()=>{try{localStorage.setItem('artoftomworks.scene-dna.scene-ai',JSON.stringify({model,modelChosen,cpu,ideaLanguage}));}catch{}};
  function snapshot(shot){const settings=validateSceneSettings(shot.sceneSettings||defaultSceneSettings()),image=sceneImage(get(),shot,settings);return {base:basePrompts(get(),shot).video,imageKey:Geometry.imageKey(image),settings,image};}
  function same(a,b){return a.base===b.base&&a.imageKey===b.imageKey&&JSON.stringify(a.settings)===JSON.stringify(b.settings);}
  function inform(id,text){messages.set(id,text);refresh();}
- function refresh(){for(const shot of get().shots){const w=widgets.get(shot.id);if(!w)continue;const draft=shot.sceneDraft,s=sceneStatus(get(),shot),working=busy?.shotId===shot.id&&busy.projectId===get().id;w.msg.textContent=messages.get(shot.id)||'';w.generate.disabled=!!busy;w.template.disabled=!!busy;w.cancel.hidden=!working;w.area.disabled=working;w.area.value=draft?.text||'';w.apply.disabled=working||!draft?.text.trim();w.restore.disabled=working||!(shot.sceneApplied?.applied||draft?.applied);w.copy.disabled=working||!draft?.text.trim()||s.stale;w.saveIdea.disabled=!!busy||!draft?.text.trim();w.state.textContent=working?t('sceneWorking'):draft?s.stale?t('sceneStale'):s.active?t('sceneApplied'):t('sceneUnapplied'):t('sceneUnapplied');w.origin.textContent=draft?.origin==='template'?t('sceneTemplateHint'):draft?.model||'';w.summary.textContent=draft?.summary||'';w.observations.textContent=draft?.observations||'';}variants?.refresh();}
- async function loadModels(id){if(modelLoading)return;if(location.protocol==='file:'){inform(id,t('sceneNoModels'));return;}modelLoading=true;try{const response=await fetch('/api/vision-models'),data=await response.json();if(!response.ok)throw Error(data.error);models=data.models;modelsLoaded=true;if(!models.includes(model))model=models[0]||'';store();for(const w of widgets.values()){w.model.replaceChildren(new Option(t('choose'),''));for(const name of models)w.model.append(new Option(name,name));w.model.value=model;}inform(id,models.length?models.length+' · Ollama':t('sceneNoModels'));}catch(e){inform(id,t('sceneNoModels')+' '+e.message);}finally{modelLoading=false;}}
+ function refresh(){refreshIdea();for(const shot of get().shots){const w=widgets.get(shot.id);if(!w)continue;const draft=shot.sceneDraft,s=sceneStatus(get(),shot),working=busy?.shotId===shot.id&&busy.projectId===get().id;w.msg.textContent=messages.get(shot.id)||'';w.generate.disabled=!!busy;w.template.disabled=!!busy;w.cancel.hidden=!working;w.area.disabled=working;w.area.value=draft?.text||'';w.apply.disabled=working||!draft?.text.trim();w.restore.disabled=working||!(shot.sceneApplied?.applied||draft?.applied);w.copy.disabled=working||!draft?.text.trim()||s.stale;w.saveIdea.disabled=!!busy||!draft?.text.trim();w.state.textContent=working?t('sceneWorking'):draft?s.stale?t('sceneStale'):s.active?t('sceneApplied'):t('sceneUnapplied'):t('sceneUnapplied');w.origin.textContent=draft?.origin==='template'?t('sceneTemplateHint'):draft?.model||'';w.summary.textContent=draft?.summary||'';w.observations.textContent=draft?.observations||'';}variants?.refresh();}
+ function loadModels(id){if(modelLoading)return modelLoading;if(location.protocol==='file:'){if(id)inform(id,t('sceneNoModels'));return;}modelLoading=(async()=>{try{const response=await fetch('/api/vision-models'),data=await response.json();if(!response.ok)throw Error(data.error);models=data.models;modelsLoaded=true;if(!models.includes(model)){model=models[0]||'';modelChosen=false;}store();for(const w of widgets.values()){w.model.replaceChildren(new Option(t('choose'),''));for(const name of models)w.model.append(new Option(name,name));w.model.value=model;}fillIdeaModels();if(id)inform(id,models.length?models.length+' · Ollama':t('sceneNoModels'));}catch(e){modelsLoaded=false;if(id)inform(id,t('sceneNoModels')+' '+e.message);}finally{modelLoading=false;}})();return modelLoading;}
+ function ideaIsCurrent(snapshot){
+  const current=get();
+  return current===snapshot.project&&current.reference===snapshot.reference&&current.idea===snapshot.idea;
+ }
+ function defaultIdeaModel(){return models.find(name=>/^promptstudio-vision:/i.test(name))||models[0];}
+ function fillIdeaModels(){
+  if(!ideaWidget)return;
+  const picker=ideaWidget.picker;
+  const names=models.length?models:modelChosen&&model?[model]:[];
+  const automatic=defaultIdeaModel();
+  picker.replaceChildren(new Option(t('referenceIdeaAutomatic')+(automatic?' · '+automatic:''),''));
+  for(const name of names)picker.append(new Option(name,name));
+  picker.value=modelChosen?model:'';
+ }
+ function refreshIdea(){
+  if(!ideaWidget)return;
+  if(ideaDraft&&!ideaIsCurrent(ideaDraft.snapshot)){ideaDraft=null;ideaMessage='sceneChanged';}
+  const working=busy?.referenceIdea===true;
+  ideaWidget.generate.disabled=!!busy;
+  const reference=get().reference;
+  ideaWidget.imageState.textContent=reference?t('referenceIdeaImageReady')+(reference.label?' · '+reference.label:''):'';
+  ideaWidget.chooseImage.disabled=!!busy;
+  ideaWidget.translate.textContent=t(ideaDraft?'referenceIdeaTranslateSuggestion':'referenceIdeaTranslateCurrent');
+  const canTranslate=!!(ideaDraft?.text||get().idea.trim());
+  ideaWidget.translate.hidden=!canTranslate;
+  ideaWidget.translate.disabled=!!busy||!canTranslate;
+  ideaWidget.picker.disabled=!!busy;
+  ideaWidget.language.disabled=!!busy;
+  ideaWidget.reload.disabled=!!busy||!!modelLoading;
+  ideaWidget.cancel.hidden=!working;
+  ideaWidget.apply.disabled=!!busy;
+  ideaWidget.copyIdea.disabled=!!busy;
+  ideaWidget.message.textContent=working?t('sceneWorking'):ideaMessage?t(ideaMessage):'';
+  ideaWidget.result.hidden=!ideaDraft;
+  ideaWidget.heading.textContent=t('referenceIdeaSuggestion')+(ideaDraft?' · '+ideaLanguages[ideaDraft.language]:'');
+  ideaWidget.text.textContent=ideaDraft?.text||'';
+ }
+ async function refreshIdeaModels(){
+  const loading=loadModels();
+  refreshIdea();
+  await loading;
+  fillIdeaModels();
+  return modelsLoaded&&!!models.length;
+ }
+ async function updateReferenceIdea(translate=false){
+  if(busy)return;
+  const project=get(), {reference,idea}=project,language=ideaLanguage;
+  const source=ideaDraft?.text||idea.trim();
+  if(translate&&!source)return;
+  if(!translate&&!reference){ideaMessage='referenceIdeaImage';refreshIdea();return;}
+  if(location.protocol==='file:'){ideaMessage='referenceIdeaNoModels';refreshIdea();return;}
+  const snapshot={project,reference,idea},controller=new AbortController();
+  busy={referenceIdea:true,controller};
+  ideaMessage='';
+  refresh();
+  try{
+   const ready=await refreshIdeaModels();
+   if(controller.signal.aborted)throw new DOMException('Aborted','AbortError');
+   if(!ideaIsCurrent(snapshot)){ideaMessage='sceneChanged';return;}
+   if(!ready){ideaMessage='referenceIdeaNoModels';return;}
+   const selected=modelChosen?model:defaultIdeaModel();
+   const body=translate?{text:source,language,model:selected,cpu}:{
+    image:reference.data,mode:'idea',base:idea||'—',duration:5,
+    settings:{...defaultSceneSettings(),language},model:selected,cpu
+   };
+   const response=await fetch(translate?'/api/translate':'/api/scene',{
+    method:'POST',headers:{'Content-Type':'application/json'},signal:controller.signal,body:JSON.stringify(body)
+   });
+   const data=await response.json();
+   if(controller.signal.aborted)throw new DOMException('Aborted','AbortError');
+   if(!response.ok)throw Object.assign(Error(),{code:data.code});
+   if(!ideaIsCurrent(snapshot)){ideaMessage='sceneChanged';return;}
+   const reply=translate?data.translation:data.idea;
+   const text=typeof reply==='string'?reply.trim():'';
+   if(!text||text.length>2000)throw Error('Invalid scene idea.');
+   ideaDraft={snapshot,text,language};
+  }catch(error){
+   if(get()===project)ideaMessage=error.name==='AbortError'?'sceneCancelled':error.code==='RESOURCE_BUSY'?'sceneResourceBusy':translate?'translationError':'sceneError';
+  }finally{busy=null;refresh();}
+ }
+ function addReferenceIdea(parent,field,openImage){
+  const controls=node('div');
+  controls.className='toolbar';
+  const settings=node('div');
+  settings.className='fields';
+  const imageControls=node('div');
+  imageControls.className='toolbar';
+  const chooseImage=button(t('referenceIdeaChooseImage'),openImage);
+  const imageState=node('span');
+  imageState.setAttribute('role','status');
+  imageControls.append(chooseImage,imageState);
+  const modelLabel=node('label',t('referenceIdeaModel')),picker=node('select');
+  const languageLabel=node('label',t('referenceIdeaLanguage')),language=node('select');
+  picker.dataset.referenceIdeaModel='';
+  language.dataset.referenceIdeaLanguage='';
+  for(const [code,name] of Object.entries(ideaLanguages))language.append(new Option(name,code));
+  language.value=ideaLanguage;
+  language.onchange=()=>{ideaLanguage=language.value;store();};
+  picker.onchange=()=>{
+   modelChosen=!!picker.value;
+   model=picker.value||models[0]||'';
+   for(const w of widgets.values())w.model.value=model;
+   store();
+  };
+  const reload=button(t('sceneRefresh'),async()=>{
+   const ready=await refreshIdeaModels();
+   ideaMessage=ready?'':'referenceIdeaNoModels';
+   refreshIdea();
+  });
+  const modelControls=node('details');
+  const modelSummary=node('summary',t('referenceIdeaModelOptions'));
+  modelLabel.append(picker);
+  languageLabel.append(language);
+  modelControls.append(modelSummary,modelLabel,reload);
+  settings.append(languageLabel);
+  const generate=button(t('referenceIdea'),()=>updateReferenceIdea(),'primary');
+  const translate=button(t('referenceIdeaTranslateCurrent'),()=>updateReferenceIdea(true));
+  translate.dataset.referenceIdeaTranslate='';
+  generate.dataset.referenceIdea='';
+  controls.append(generate);
+  const badgeKey='artoftomworks.scene-dna.new.reference-idea';
+  let seen=false;
+  try{seen=localStorage.getItem(badgeKey)==='seen';}catch{}
+  if(!seen){
+   const badge=button(t('referenceIdeaNew'),()=>{
+    try{localStorage.setItem(badgeKey,'seen');}catch{}
+    badge.remove();
+   },'badge');
+   badge.setAttribute('aria-label',t('cropDismiss'));
+   controls.append(badge);
+  }
+  const cancel=button(t('sceneCancel'),()=>busy?.controller.abort());
+  controls.append(translate,cancel);
+  const message=node('p'),result=node('div'),text=node('p');
+  message.setAttribute('role','status');
+  result.setAttribute('aria-live','polite');
+  const apply=button(t('referenceIdeaApply'),()=>{
+   if(!ideaDraft||!ideaIsCurrent(ideaDraft.snapshot)){refreshIdea();return;}
+   field.value=ideaDraft.text;
+   ideaDraft=null;
+   ideaMessage='referenceIdeaApplied';
+   field.dispatchEvent(new Event('input',{bubbles:true}));
+   field.focus();
+  },'primary');
+  apply.dataset.referenceIdeaApply='';
+  const copyIdea=button(t('copy'),()=>{
+   if(!busy&&ideaDraft&&ideaIsCurrent(ideaDraft.snapshot))void copy(ideaDraft.text);
+  });
+  copyIdea.dataset.referenceIdeaCopy='';
+  const resultActions=node('div');
+  resultActions.className='toolbar';
+  resultActions.append(apply,copyIdea);
+  const heading=node('strong');
+  const applyHint=node('p',t('referenceIdeaApplyHint'));
+  applyHint.className='muted';
+  result.append(heading,text,resultActions,applyHint);
+  parent.append(imageControls,settings,controls,message,result,modelControls);
+  ideaWidget={generate,translate,cancel,message,result,text,heading,apply,copyIdea,picker,language,reload,imageState,chooseImage};
+  fillIdeaModels();
+  refreshIdea();
+ }
  function saveDraft(shot,payload,origin,snap,usedModel=''){let draft;try{draft=validateSceneDraft({version:1,applied:false,origin,source:snap.settings.source,imageKey:snap.imageKey,text:payload.videoPrompt,summary:payload.summary,observations:payload.observations,base:snap.base,model:usedModel,settings:snap.settings});}catch{inform(shot.id,t('tooLong'));return;}shot.sceneDraft=draft;variants?.syncCurrent(shot);persist();computed();refresh();}
  async function generate(shot){if(busy){inform(shot.id,t('sceneBusy'));return;}const snap=snapshot(shot);if(!snap.image){inform(shot.id,t('sceneImageNeeded'));return;}if(location.protocol==='file:'||!model){inform(shot.id,t('sceneNoModels'));return;}if(!variants.room(shot,3))return;
   const projectId=get().id,usedModel=model,controller=new AbortController(),oldDraft=JSON.stringify(shot.sceneDraft),oldVariants=JSON.stringify(shot.sceneVariants);busy={projectId,shotId:shot.id,controller};messages.delete(shot.id);refresh();
@@ -637,7 +946,7 @@ function mountScenes({node,button,t,getState,persist,commit,renderShots,computed
   function select(key,title,values,captions){const l=node('label');l.append(node('span',title));const input=node('select');input.dataset.sceneSetting=key;for(let i=0;i<values.length;i++)input.append(new Option(captions[i],values[i]));input.value=settings[key];input.onchange=()=>{settings[key]=input.value;commit();refresh();};l.append(input);fields.append(l);return input;}
   select('category',t('sceneCategory'),SCENE_CATEGORIES,names.slice(0,8));select('motion',t('sceneMotion'),SCENE_MOTIONS,names.slice(8));select('source',t('cropSource'),['reference','result'],[t('cropReference'),t('cropResult')]);select('language',t('sceneLanguage'),['EN','HU','DE','FR','ES','IT','PT','PL'],['English','Magyar','Deutsch','Français','Español','Italiano','Português','Polski']);
   for(const [key,title,max]of [['mood','sceneMood',300],['customCategory','sceneCustom',500],['direction','sceneDirection',2000]]){const l=node('label');l.append(node('span',t(title)));const area=node(key==='mood'?'input':'textarea');area.value=settings[key];area.maxLength=max;area.dataset.sceneSetting=key;if(key!=='mood')area.rows=2;area.oninput=()=>{settings[key]=area.value;commit();refresh();};l.append(area);fields.append(l);}details.append(fields);
-  const ai=node('details');ai.className='scene-ai-settings';ai.ontoggle=()=>{if(ai.open&&!modelsLoaded&&!modelLoading)void loadModels(shot.id);};ai.append(node('summary',t('sceneModel')));const modelLabel=node('label');modelLabel.append(node('span',t('sceneModel')));const picker=node('select');picker.dataset.sceneModel='';picker.append(new Option(t('choose'),''));for(const name of models)picker.append(new Option(name,name));if(model&&!models.includes(model))picker.append(new Option(model,model));picker.value=model;picker.onchange=()=>{model=picker.value;store();for(const w of widgets.values())w.model.value=model;};modelLabel.append(picker);const refreshButton=button(t('sceneRefresh'),async()=>{refreshButton.disabled=true;try{await loadModels(shot.id);}finally{refreshButton.disabled=false;}});refreshButton.dataset.sceneRefresh='';const cpuLabel=node('label');cpuLabel.className='lock';const cpuBox=node('input');cpuBox.type='checkbox';cpuBox.checked=cpu;cpuBox.onchange=()=>{cpu=cpuBox.checked;store();for(const w of widgets.values())w.cpu.checked=cpu;};cpuLabel.append(cpuBox,node('span',t('sceneCPU')));ai.append(modelLabel,refreshButton,cpuLabel,node('p',t('sceneModelHint')));details.append(ai,node('p',t('scenePrivacy')));
+  const ai=node('details');ai.className='scene-ai-settings';ai.ontoggle=()=>{if(ai.open&&!modelsLoaded&&!modelLoading)void loadModels(shot.id);};ai.append(node('summary',t('sceneModel')));const modelLabel=node('label');modelLabel.append(node('span',t('sceneModel')));const picker=node('select');picker.dataset.sceneModel='';picker.append(new Option(t('choose'),''));for(const name of models)picker.append(new Option(name,name));if(model&&!models.includes(model))picker.append(new Option(model,model));picker.value=model;picker.onchange=()=>{model=picker.value;modelChosen=!!model;store();fillIdeaModels();for(const w of widgets.values())w.model.value=model;};modelLabel.append(picker);const refreshButton=button(t('sceneRefresh'),async()=>{refreshButton.disabled=true;try{await loadModels(shot.id);}finally{refreshButton.disabled=false;}});refreshButton.dataset.sceneRefresh='';const cpuLabel=node('label');cpuLabel.className='lock';const cpuBox=node('input');cpuBox.type='checkbox';cpuBox.checked=cpu;cpuBox.onchange=()=>{cpu=cpuBox.checked;store();for(const w of widgets.values())w.cpu.checked=cpu;};cpuLabel.append(cpuBox,node('span',t('sceneCPU')));ai.append(modelLabel,refreshButton,cpuLabel,node('p',t('sceneModelHint')));details.append(ai,node('p',t('scenePrivacy')));
   const toolbar=node('div');toolbar.className='toolbar';const gen=button(t('variantsGenerate'),()=>void generate(shot),'primary'),template=button(t('variantsTemplate'),()=>{if(busy||!variants.room(shot,3))return;const snap=snapshot(shot);messages.delete(shot.id);variants.appendBatch(shot,templateVariants(snap.base,snap.settings,shot.duration),'template',snap,'');}),cancel=button(t('sceneCancel'),()=>busy?.controller.abort());gen.dataset.sceneGenerate='';template.dataset.sceneTemplate='';cancel.dataset.sceneCancel='';const resources=button(t('sceneResources'),async()=>{if(location.protocol==='file:'){inform(shot.id,t('sceneResourceUnknown'));return;}try{const r=await fetch('/api/resources'),data=await r.json();if(!r.ok)throw Error();inform(shot.id,`RAM: ${data.freeRAMMB} MB · VRAM: ${data.freeVRAMMB??'—'} MB · GPU: ${data.gpuUtilization??'—'}%`);}catch{inform(shot.id,t('sceneResourceUnknown'));}});toolbar.append(gen,template,cancel,resources);details.append(toolbar);variants.render(details,shot);
   const state=node('p'),msg=node('p');state.className='scene-state';msg.className='scene-message';msg.setAttribute('role','status');const origin=node('p');origin.className='muted';details.append(state,msg,origin);const label=node('label');label.append(node('span',t('sceneDraft')));const area=node('textarea');area.dataset.sceneDraft='';area.rows=12;area.maxLength=12000;area.oninput=()=>{if(!shot.sceneDraft){const snap=snapshot(shot);saveDraft(shot,{videoPrompt:area.value,summary:'',observations:''},'manual',snap);}else{shot.sceneDraft.text=area.value;shot.sceneDraft.applied=false;variants?.syncCurrent(shot);persist();computed();}refresh();};label.append(area);details.append(label);
   const actions=node('div');actions.className='toolbar';const apply=button(t('sceneApply'),()=>applyDraft(shot),'primary'),restore=button(t('sceneRestore'),()=>{if(shot.sceneDraft)shot.sceneDraft.applied=false;delete shot.sceneApplied;delete shot.sceneAppliedVariant;variants?.syncCurrent(shot);persist();computed();refresh();}),copyDraft=button(t('sceneCopy'),()=>{if(shot.sceneDraft?.text.trim()&&!sceneStatus(get(),shot).stale)void copy(shot.sceneDraft.text);});apply.dataset.sceneApply='';restore.dataset.sceneRestore='';copyDraft.dataset.sceneCopy='';const saveIdea=button(t('variantSave'),()=>variants.saveCurrent(shot));saveIdea.dataset.sceneSave='';actions.append(apply,copyDraft,saveIdea,restore);details.append(actions);
@@ -646,7 +955,7 @@ function mountScenes({node,button,t,getState,persist,commit,renderShots,computed
  function applyDraft(shot,reviewed=false){if(!shot.sceneDraft?.text.trim()){inform(shot.id,t('sceneEmpty'));return;}if(!reviewed&&sceneStatus(get(),shot).stale&&!confirm(t('sceneReview')))return;const snap=snapshot(shot);Object.assign(shot.sceneDraft,{base:snap.base,imageKey:snap.imageKey,source:snap.settings.source,settings:snap.settings,applied:true});shot.sceneApplied=structuredClone(shot.sceneDraft);if(shot.sceneActiveVariant)shot.sceneAppliedVariant=shot.sceneActiveVariant;else delete shot.sceneAppliedVariant;shot.promptLanguages??={image:'EN',video:'EN'};shot.promptLanguages.video='SOURCE';variants.syncCurrent(shot);messages.delete(shot.id);persist();computed();refresh();}
  function jump(){const first=document.querySelector('.scene-panel');if(!first){status('sceneFirst');return;}first.open=true;first.scrollIntoView({behavior:'smooth',block:'start'});}
  variants=mountVariants({node,button,t,getState:get,persist,computed,copy,download,snapshot,inform,refresh,apply:applyDraft,busy:()=>!!busy,editor:id=>widgets.get(id)?.area});
- window.addEventListener('pagehide',()=>busy?.controller.abort());return {add,refresh,jump,clearWidgets:()=>{widgets.clear();variants.clearWidgets();}};
+ window.addEventListener('pagehide',()=>busy?.controller.abort());return {add,addReferenceIdea,refresh,jump,clearWidgets:()=>{widgets.clear();variants.clearWidgets();}};
 }
 
 function mountDirector({node,button,$,t,getState,persist,copy,download,fieldName}){
@@ -733,7 +1042,8 @@ function mountRender(api){
  async function originalImage(shot,file){const projectId=get().id;if(!file)return;if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024**2)throw Error('Use PNG/JPEG/WebP, maximum 8 MiB.');const data=await new Promise((resolve,reject)=>{const fr=new FileReader();fr.onload=()=>resolve(fr.result);fr.onerror=reject;fr.readAsDataURL(file);});const img=new Image();img.src=data;await img.decode();if(img.naturalWidth*img.naturalHeight>60000000)throw Error('Maximum 60 megapixels.');if(get().id!==projectId||!get().shots.some(s=>s.id===shot.id))return;settings().images[shot.id]=data;changed();}
  function refreshRows(){rows.replaceChildren();const p=get(),s=settings();for(const[no,shot]of p.shots.entries()){const row=node('div');row.className='render-shot-row';const label=node('label'),check=node('input');check.type='checkbox';check.checked=s.selected.includes(shot.id);check.dataset.renderSelect=shot.id;check.onchange=()=>{s.selected=check.checked?[...new Set([...s.selected,shot.id])]:s.selected.filter(id=>id!==shot.id);persist();updateButtons();};label.className='lock';label.append(check,node('span',(no+1)+'. '+shot.title+' · '+(s.trial?Math.min(2,shot.duration):shot.duration)+' s'));row.append(label);const imagePick=node('input');imagePick.type='file';imagePick.accept='image/png,image/jpeg,image/webp';imagePick.hidden=true;imagePick.onchange=()=>act(()=>originalImage(shot,imagePick.files[0]));const imageButton=button(tr('renderSourceImage'),()=>imagePick.click()),hint=node('p',s.images[shot.id]?'✓ '+tr('renderSourceImage'):tr('renderWorkingImage'));hint.className='muted';const tools=node('div');tools.className='toolbar';tools.append(imageButton,imagePick,button(tr('renderExportOne'),()=>act(()=>exportFiles(shot.id))));if(s.images[shot.id])tools.append(button('×',()=>{delete s.images[shot.id];changed();}));const detail=node('details'),title=node('summary',tr('renderActualPrompt')),preview=node('pre');preview.className='render-prompt-preview';preview.textContent=selectedPrompt(shot);detail.append(title,preview);row.append(hint,tools,detail);rows.append(row);}updateButtons();}
  function selectedPrompt(shot){const v=extensions.visible(shot,'video');return settings().promptMode==='displayed'?v.text:v.source;}
- function planRequest(){const p=get(),s=settings();if(!s.source)throw Error(tr('renderNoSource'));const selected=p.shots.filter(shot=>s.selected.includes(shot.id));if(!selected.length)throw Error(tr('renderSelected'));const shots=selected.map(shot=>{const v=extensions.visible(shot,'video');if(s.promptMode==='displayed'&&!v.ready)throw Error((p.shots.indexOf(shot)+1)+'. '+shot.title+' — '+tr('renderTranslationBlocked'));const image=s.images[shot.id]||(shot.result||p.reference)?.data;if(!image)throw Error((p.shots.indexOf(shot)+1)+'. '+tr('renderSourceImage'));return {id:shot.id,title:shot.title,duration:s.trial?Math.min(2,shot.duration):shot.duration,prompt:s.promptMode==='displayed'?v.text:v.source,image};});return {projectId:p.id,title:p.title,backend:s.backend,source:s.source,output:s.output,width:s.width,height:s.height,shots,runId:s.runId||undefined};}
+ function planRequest(shotId){const p=get(),s=settings();if(!s.source)throw Error(tr('renderNoSource'));const selected=p.shots.filter(shot=>s.selected.includes(shot.id)&&(!shotId||shot.id===shotId));if(!selected.length)throw Error(tr('renderSelected'));const shots=selected.map(shot=>{const v=extensions.visible(shot,'video');if(s.promptMode==='displayed'&&!v.ready)throw Error((p.shots.indexOf(shot)+1)+'. '+shot.title+' — '+tr('renderTranslationBlocked'));const image=s.images[shot.id]||(shot.result||p.reference)?.data;if(!image)throw Error((p.shots.indexOf(shot)+1)+'. '+tr('renderSourceImage'));return {id:shot.id,title:shot.title,duration:s.trial?Math.min(2,shot.duration):shot.duration,prompt:s.promptMode==='displayed'?v.text:v.source,image};});return {projectId:p.id,title:p.title,backend:s.backend,source:s.source,output:s.output,width:s.width,height:s.height,shots,runId:s.runId||undefined};}
+ /* Creator Hub 2026-12-02: a „Küldés a Hubnak” ugyanazt a tervet olvassa (prompt, hossz, kezdőkép), csak olvasásra */try{Object.defineProperty(window,'sceneDnaRenderPlan',{value:shotId=>{const s=settings(),had=s.source;try{if(!had)s.source='creator-hub';const r=structuredClone(planRequest(shotId));delete r.source;return r;}finally{s.source=had;}},configurable:true});}catch{}
  async function contextKey(){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(renderPlanText(planRequest())));return [...new Uint8Array(digest)].map(v=>v.toString(16).padStart(2,'0')).join('');}
  async function prepareSelected(){
   const initial=planRequest(),projectId=initial.projectId;notify(tr('renderWait'));
@@ -776,7 +1086,7 @@ function selectField(parent,key,value,values,names,change){const wrap=node('labe
 function button(text,action,cls=''){const b=node('button',text);b.type='button';b.className=cls;b.onclick=action;return b;}
 function commit(){persist();computed();}
 function changeProject(next){if(renderer&&!renderer.canChangeProject()){alert(t('renderPause'));return;}state=validateProject(next);persist();render();}
-function recipeForm(){const form=$('recipeForm');form.replaceChildren();textField(form,'projectTitle',state.title,v=>{state.title=v;commit();},{short:true});textField(form,'idea',state.idea,v=>{state.idea=v;commit();});const fields=node('div');fields.className='fields';
+function recipeForm(){const form=$('recipeForm');form.replaceChildren();textField(form,'projectTitle',state.title,v=>{state.title=v;commit();},{short:true});const idea=textField(form,'idea',state.idea,v=>{state.idea=v;commit();});scenes?.addReferenceIdea(form,idea,()=>$('referenceChoose').click());const fields=node('div');fields.className='fields';
  for(const key of FIELDS){const box=node('div');box.className=key==='location'||key==='subjects'?'wide-field':'';let input;
   if(key==='time')input=selectField(box,key,state.recipe[key],TIMES,optionLabels(state.language,1),v=>{state.recipe[key]=v;commit();recipeForm();});
   else {const l=node('label');l.append(node('span',fieldName(key)));input=node('textarea');input.rows=2;input.maxLength=2000;input.value=state.recipe[key];input.oninput=()=>{state.recipe[key]=input.value;commit();};l.append(input);box.append(l);}
@@ -809,7 +1119,7 @@ async function copy(value){try{await navigator.clipboard.writeText(value);status
 function readySheet(){if(state.shots.some(s=>['image','video'].some(k=>!extensions.visible(s,k).ready))){status('copyBlocked');return false;}return true;}
 function promptSheet(){return 'ARTOFTOMWORKS SCENE DNA '+VERSION+'\n'+state.title+'\n\n'+state.shots.map((s,i)=>`${i+1}. ${s.title} (${s.duration}s)\n\nIMAGE PROMPT (${extensions.visible(s,'image').lang})\n${extensions.visible(s,'image').text}\n\nVIDEO PROMPT (${extensions.visible(s,'video').lang})\n${extensions.visible(s,'video').text}`).join('\n\n--------------------------------\n\n');}
 function printSheet(){if(!readySheet())return;const host=$('printArea');host.replaceChildren(node('h1',state.title||'Scene DNA'),node('p','ArtofTomworks Scene DNA '+VERSION+' · '+state.aspect));for(const [index,s]of state.shots.entries()){const card=node('article');card.append(node('h2',(index+1)+'. '+s.title+' · '+s.duration+'s'));if(s.result||state.reference){const img=node('img');img.src=(s.result||state.reference).data;img.alt=s.title;card.append(img);}for(const kind of ['image','video'])card.append(node('h3',t(kind+'Prompt')+' · '+extensions.visible(s,kind).lang),node('pre',extensions.visible(s,kind).text));host.append(card);}window.print();}
-$('language').onchange=()=>{state.language=$('language').value;persist();render();};$('save').onclick=saveFile;$('load').onclick=()=>{$('projectPicker').value='';$('projectPicker').click();};$('new').onclick=()=>{if(confirm(t('confirmNew')))changeProject(blankProject(state.language));};$('build').onclick=()=>{if(state.shots.length&&!confirm(t('confirmPlan')))return;state.shots=planShots(state);persist();renderShots();computed();$('storyboard').scrollIntoView({behavior:'smooth'});};$('example').onclick=()=>{if((state.shots.length||state.idea||state.title)&&!confirm(t('confirmNew')))return;changeProject(example(state.sequence,state.language));};$('copyAll').onclick=()=>{if(readySheet())void copy(promptSheet());};$('export').onclick=()=>{if(readySheet())download(promptSheet(),'SceneDNA_Prompts.txt');};$('print').onclick=printSheet;
+$('language').onchange=()=>{state.language=$('language').value;persist();render();};$('save').onclick=saveFile;$('load').onclick=()=>{$('projectPicker').value='';$('projectPicker').click();};$('new').onclick=()=>{if(confirm(t('confirmNew')))changeProject(blankProject(state.language));};$('build').onclick=()=>{if(state.shots.length&&!confirm(t('confirmPlan')))return;state.shots=planShots(state);if(state.generation)state.generation.selected=state.shots.map(shot=>shot.id);persist();renderShots();computed();$('storyboard').scrollIntoView({behavior:'smooth'});};$('example').onclick=()=>{if((state.shots.length||state.idea||state.title)&&!confirm(t('confirmNew')))return;changeProject(example(state.sequence,state.language));};$('copyAll').onclick=()=>{if(readySheet())void copy(promptSheet());};$('export').onclick=()=>{if(readySheet())download(promptSheet(),'SceneDNA_Prompts.txt');};$('print').onclick=printSheet;
 $('referenceChoose').onclick=()=>{$('referencePicker').value='';$('referencePicker').click();};$('referencePicker').onchange=()=>{if($('referencePicker').files[0])void attach($('referencePicker').files[0]);};dropTarget($('referenceDrop'),f=>void attach(f));$('referenceLarge').onclick=()=>preview(state.reference);$('referenceImage').onclick=()=>preview(state.reference);$('referenceRemove').onclick=()=>{state.reference=null;persist();renderReference();renderShots();computed();};$('previewClose').onclick=()=>{$('previewDialog').close();$('previewImage').removeAttribute('src');};$('previewDownload').onclick=()=>{if(!previewData)return;const a=node('a');a.download='SceneDNA_Reference.jpg';a.href=previewData.data;a.click();};
 $('newBadge').onclick=()=>{$('newBadge').hidden=true;try{localStorage.setItem('artoftomworks.scene-dna.new.05','seen');}catch{}};try{$('newBadge').hidden=localStorage.getItem('artoftomworks.scene-dna.new.05')==='seen';}catch{}
 $('guide').ontoggle=()=>{try{localStorage.setItem('artoftomworks.scene-dna.help',String($('guide').open));}catch{}};try{const saved=localStorage.getItem('artoftomworks.scene-dna.help');if(saved!==null)$('guide').open=saved==='true';}catch{}
@@ -818,7 +1128,7 @@ document.addEventListener('dragover',e=>e.preventDefault());document.addEventLis
 try{const text=localStorage.getItem(KEY);if(text)state=validateProject(JSON.parse(text));}catch{}
 extensions=mountExtensions({node,button,$,t,commit,persist,download,copy,status,fieldName,getState:()=>state,render,renderShots,computed});
 compositionUI=mountComposition({node,button,t,getState:()=>state,persist,renderShots,computed,status});
-scenes=mountScenes({node,button,t,getState:()=>state,persist,commit,renderShots,computed,copy,status});
+scenes=mountScenes({node,button,t,getState:()=>state,persist,commit,renderShots,computed,copy,download,status});
 director=mountDirector({node,button,$,t,getState:()=>state,persist,copy,download,fieldName});
 renderer=mountRender({node,button,$,t,getState:()=>state,persist,download,extensions});
 $('sceneJump').onclick=()=>scenes.jump();
@@ -829,4 +1139,4 @@ void initStorage().finally(()=>{storageReady=true;render();if(bootMain)bootMain.
 // Read-only serializable snapshot for local verification; no generation or filesystem access.
 Object.defineProperty(window,'sceneDnaSnapshot',{value:()=>structuredClone(state),writable:false});
 
-})();</script></body></html>
+})();</script><script type="module">import("/guided-help-ui.mjs").then(m=>m.mountWorkshopGuide("scene-dna","Scene DNA","#guide",["#new", "#recipe", ".reference-panel", ".hub-start-send"])).catch(()=>{});</script><script type="module">import("/scene-dna-hub-ui.mjs").then(m=>m.mountSceneDnaHub()).catch(()=>{});</script></body></html>

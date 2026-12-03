@@ -40,6 +40,12 @@ def run(d):
             links.extend([f'[v{i}]',f'[a{i}]'])
         filters.append(''.join(links)+f'concat=n={len(files)}:v=1:a=1[v][a]');event(phase='Snittek összeállítása · CPU')
         command([*args,'-filter_complex',';'.join(filters),'-map','[v]','-map','[a]','-c:v','libx264','-threads','2','-preset','veryfast','-crf',d.get('quality',18),'-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart','-n',output])
+    elif action=='frame':
+        # 2026-12-02: exact delivery frame – fill (no bars), centre crop, then exact size; audio is copied untouched.
+        w,h=int(d['width']),int(d['height'])
+        if not (64<=w<=7680 and 64<=h<=7680) or w%2 or h%2:raise ValueError('Érvénytelen leadási méret.')
+        event(phase='Pontos leadási méret · CPU')
+        command(['-i',files[0],'-map','0:v:0','-map','0:a:0?','-vf',f'scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop={w}:{h},setsar=1','-c:v','libx264','-threads','2','-preset','medium','-crf',d.get('quality',18),'-pix_fmt','yuv420p','-c:a','copy','-map_metadata','0','-movflags','+faststart','-n',output])
     elif action=='audio':
         a=d['audio'];event(phase='Hang feldolgozása · a kódolt képsáv megmarad')
         result=audio_core.render_audio_fix(ffmpeg_exe=imageio_ffmpeg.get_ffmpeg_exe(),video_path=files[0],destination=output,audio_path=d.get('audioSource',''),mode={'edit':'original','replace':'replace','mute':'mute'}[a['mode']],gain_db=a['gain'],normalize=a['normalize'],offset_s=a['offset'],fade_in_s=a['fadeIn'],fade_out_s=a['fadeOut'],limiter=a['limiter'],container=output.suffix[1:])

@@ -46,6 +46,8 @@ $S = @{
     'noLog' = @{ HU = 'Még nincs napló.'; EN = 'No log yet.'; DE = 'Noch kein Protokoll.'; FR = 'Pas encore de journal.'; ES = 'Aún no hay registro.'; IT = 'Ancora nessun registro.'; PT = 'Ainda não há registo.'; PL = 'Brak dziennika.' }
     'hide' = @{ HU = 'Ikon elrejtése (a Hub tovább fut)'; EN = 'Hide icon (the Hub keeps running)'; DE = 'Symbol ausblenden (der Hub läuft weiter)'; FR = 'Masquer l’’icône (le Hub continue)'; ES = 'Ocultar icono (el Hub sigue funcionando)'; IT = 'Nascondi icona (l’’Hub resta attivo)'; PT = 'Ocultar ícone (o Hub continua)'; PL = 'Ukryj ikonę (Hub działa dalej)' }
     'running' = @{ HU = 'fut'; EN = 'running'; DE = 'läuft'; FR = 'en marche'; ES = 'en marcha'; IT = 'in esecuzione'; PT = 'em execução'; PL = 'działa' }
+    'roundDone' = @{ HU = 'A csoportos generálás elkészült'; EN = 'Group generation complete'; DE = 'Gruppengenerierung abgeschlossen'; FR = 'Génération groupée terminée'; ES = 'Generación en grupo completada'; IT = 'Generazione di gruppo completata'; PT = 'Geração em grupo concluída'; PL = 'Generowanie grupowe zakończone' }
+    'roundPartial' = @{ HU = 'A csoportos generálás részben készült el'; EN = 'Group generation partially complete'; DE = 'Gruppengenerierung teilweise abgeschlossen'; FR = 'Génération groupée partiellement terminée'; ES = 'Generación en grupo completada en parte'; IT = 'Generazione di gruppo parzialmente completata'; PT = 'Geração em grupo parcialmente concluída'; PL = 'Generowanie grupowe zakończone częściowo' }
     'noResponse' = @{ HU = 'nem válaszol'; EN = 'not responding'; DE = 'antwortet nicht'; FR = 'ne répond pas'; ES = 'no responde'; IT = 'non risponde'; PT = 'não responde'; PL = 'nie odpowiada' }
 }
 function T([string]$Key) { $e = $S[$Key]; if (-not $e) { return $Key }; $v = $e[$Lang]; if (-not $v) { $v = $e['EN'] }; return [string]$v }
@@ -66,8 +68,8 @@ function Invoke-Hub([string]$Path, $Body = @{}) {
 function Ask([string]$Text, [string]$Icon = 'Question') {
     return [System.Windows.Forms.MessageBox]::Show([string]$Text, [string]$title, [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]$Icon, [System.Windows.Forms.MessageBoxDefaultButton]::Button2, [System.Windows.Forms.MessageBoxOptions]::DefaultDesktopOnly) -eq [System.Windows.Forms.DialogResult]::Yes
 }
-function Tell([string]$Text, [string]$Icon = 'Information') {
-    $script:tray.ShowBalloonTip(4000, $title, $Text, [System.Windows.Forms.ToolTipIcon]$Icon)
+function Tell([string]$Text, [System.Windows.Forms.ToolTipIcon]$Icon = [System.Windows.Forms.ToolTipIcon]::Info) {
+    $script:tray.ShowBalloonTip(4000, $title, $Text, $Icon)
 }
 
 # Simple gold round icon with an "A"
@@ -156,6 +158,35 @@ $tray.ContextMenuStrip = $menu
 $tray.Visible = $true
 ('[' + (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') + '] Tálcaikon elindult (port ' + $Port + ')') | Out-File -LiteralPath $trayLog -Append -Encoding utf8
 
+$script:seenRounds = @{}
+$script:roundsPrimed = $false
+function Watch-GenerationRounds {
+    try { $queue = Invoke-RestMethod -Uri ($base + '/api/generation/status?tray=1') -TimeoutSec 2 } catch { return }
+    $terminal = @('complete','failed','cancelled','interrupted','limited')
+    $rounds = @($queue.entries | Where-Object { $_.batch.id } | Group-Object { $_.batch.id })
+    $present = @{}
+    foreach ($round in $rounds) {
+        $present[$round.Name] = $true
+        $entries = @($round.Group)
+        $expected = ($entries | ForEach-Object { [int]$_.batch.total } | Measure-Object -Maximum).Maximum
+        if ($entries.Count -lt $expected -or @($entries | Where-Object { $_.state -notin $terminal }).Count) { continue }
+        if ($script:seenRounds.ContainsKey($round.Name)) { continue }
+        $script:seenRounds[$round.Name] = $true
+        if (-not $script:roundsPrimed -or $queue.roundNotifyEnabled -eq $false) { continue }
+        $done = @($entries | Where-Object { $_.state -eq 'complete' }).Count
+        $failed = @($entries | Where-Object { $_.state -eq 'failed' }).Count
+        if (-not $done -and -not $failed) { continue }
+        $script:Lang = Read-Lang
+        $message = if ($done -eq $entries.Count) { T 'roundDone' } else { T 'roundPartial' }
+        $iconType = if ($done -eq $entries.Count) { [System.Windows.Forms.ToolTipIcon]::Info } else { [System.Windows.Forms.ToolTipIcon]::Warning }
+        Tell ($message + ' · ' + $done + ' / ' + $entries.Count) $iconType
+    }
+    foreach ($id in @($script:seenRounds.Keys)) {
+        if (-not $present.ContainsKey($id)) { $script:seenRounds.Remove($id) }
+    }
+    $script:roundsPrimed = $true
+}
+
 # Health watch: tooltip, and leave when the Hub is gone for 30 s (stopped from the page or crashed).
 $script:downSince = $null
 $timer = New-Object System.Windows.Forms.Timer
@@ -163,7 +194,7 @@ $timer.Interval = 5000
 $timer.add_Tick({
     $ok = $false
     try { $h = Invoke-RestMethod -Uri ($base + '/api/health') -TimeoutSec 2; $ok = ($h.app -eq 'artoftomworks.creator-hub') } catch {}
-    if ($ok) { $script:downSince = $null; $c = Update-Comfy; $t = 'Creator Hub · ' + (T 'running') + ' · ComfyUI: ' + $c; if ($t.Length -gt 63) { $t = $t.Substring(0, 63) }; $script:tray.Text = $t }
+    if ($ok) { Watch-GenerationRounds; $script:downSince = $null; $c = Update-Comfy; $t = 'Creator Hub · ' + (T 'running') + ' · ComfyUI: ' + $c; if ($t.Length -gt 63) { $t = $t.Substring(0, 63) }; $script:tray.Text = $t }
     else {
         if (-not $script:downSince) { $script:downSince = Get-Date }
         $script:tray.Text = $title + ' · ' + (T 'noResponse')
